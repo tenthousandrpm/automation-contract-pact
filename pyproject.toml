@@ -1,0 +1,32 @@
+[project]
+name = "automation-contract-pact"
+version = "0.1.0"
+description = "Verification of the RealWorld Provider against the Consumer's Contract"
+# The Provider's image runs the verification, so this is the Provider's Python version.
+requires-python = ">=3.12,<3.13"
+dependencies = ["pact-python>=4.3.0"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["consumer", "provider", ".claude"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "C4", "UP", "SIM", "PTH", "RUF"]
+
+[tool.mypy]
+strict = true
+files = ["verification"]
+
+# The Provider's code and its libraries are only installed in the Provider's image.
+[[tool.mypy.overrides]]
+module = ["articles.*", "django.*"]
+ignore_missing_imports = true
+
+[dependency-groups]
+dev = [
+    "mypy>=2.5.0",
+    "ruff>=0.17.7",
+]

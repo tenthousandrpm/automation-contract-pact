@@ -1,0 +1,64 @@
+.DEFAULT_GOAL := help
+# The steps of `make test` depend on each other, so they never run in parallel.
+.NOTPARALLEL:
+
+BROKER_PORT ?= 9292
+BROKER_URL := http://localhost:$(BROKER_PORT)
+# The commit checked out in each submodule. It stays empty, and the steps refuse to run, until
+# `make setup` has fetched them.
+CONSUMER_VERSION = $(shell git --git-dir=consumer/.git rev-parse HEAD 2>/dev/null)
+PROVIDER_VERSION = $(shell git --git-dir=provider/.git rev-parse HEAD 2>/dev/null)
+export BROKER_PORT CONSUMER_VERSION PROVIDER_VERSION
+# Pact reports anonymous usage data unless told not to.
+export PACT_DO_NOT_TRACK := true
+
+.PHONY: help setup up down consumer publish provider test lint format versions
+
+help: ## Show the available commands
+	@grep -E '^[a-z]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-9s %s\n", $$1, $$2}'
+
+# The Consumer's own lockfile decides its library versions. Only what its code needs at runtime is
+# installed, and no install scripts run, because one of them changes Git's settings.
+setup: ## Fetch both applications and install dependencies
+	git submodule update --init consumer provider
+	npm ci
+	npx --yes yarn@1.22.22 --cwd consumer install --frozen-lockfile --production --ignore-scripts
+	uv sync
+
+up: ## Start the Pact Broker and the Provider, and wait until they are ready
+	docker compose up --build --detach --wait
+	@echo "Pact Broker: $(BROKER_URL)"
+
+down: ## Stop everything, and delete the broker's and the Provider's data
+	docker compose --profile verification down --volumes
+
+consumer: ## Run the Consumer's API code against a mock Provider, and record the Contract
+	rm -rf pacts
+	npx vitest run
+
+publish: versions up ## Publish the recorded Contract to the Pact Broker
+	npx pact broker publish pacts --consumer-app-version $(CONSUMER_VERSION) --broker-base-url $(BROKER_URL)
+
+provider: versions up ## Verify the Provider against the published Contract, and publish the result
+	docker compose build --quiet verification
+	docker compose run --rm verification
+
+test: consumer publish provider ## Run the full pipeline: consumer, publish and provider
+
+lint: ## Check lint rules, formatting and types
+	npx eslint .
+	npx prettier --check .
+	npx tsc
+	uv run ruff check
+	uv run ruff format --check
+	uv run mypy
+
+format: ## Fix lint problems and format the code
+	npx eslint --fix .
+	npx prettier --write .
+	uv run ruff check --fix
+	uv run ruff format
+
+versions:
+	@test -n "$(CONSUMER_VERSION)" && test -n "$(PROVIDER_VERSION)" || \
+		{ echo "The applications are missing. Run 'make setup' first."; exit 1; }

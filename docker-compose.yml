@@ -1,0 +1,83 @@
+services:
+  broker:
+    image: pactfoundation/pact-broker:3.2.0-pactbroker2.124.0
+    ports:
+      - "127.0.0.1:${BROKER_PORT:-9292}:9292"
+    environment:
+      # Kept inside the container, so `make down` deletes everything that was published.
+      PACT_BROKER_DATABASE_URL: sqlite:////tmp/pact_broker.sqlite3
+      # The address for browsers and the Consumer step, then the one for the verification container.
+      PACT_BROKER_BASE_URL: "http://localhost:${BROKER_PORT:-9292} http://127.0.0.1:${BROKER_PORT:-9292} http://broker:9292"
+      # The Consumer tests live here and not in the Consumer's repository, so the Contract can
+      # change while the Consumer's version stays the same. The broker refuses that by default.
+      PACT_BROKER_ALLOW_DANGEROUS_CONTRACT_MODIFICATION: "true"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "-q",
+          "-O",
+          "/dev/null",
+          "http://127.0.0.1:9292/diagnostic/status/heartbeat",
+        ]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  db:
+    image: postgres:18.7
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: realworld
+    healthcheck:
+      # Over TCP, because the image's first-run setup briefly accepts socket connections only.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  provider:
+    build: ./provider
+    command: sh -c "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
+    environment: &provider-environment
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/realworld
+      ALLOWED_HOSTS: "*"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen("http://localhost:8000/api/tags")
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # The Provider's image with Pact's verifier added, so that Provider States are set up with the
+  # same models and library versions as the running Provider. Only started by `make provider`.
+  verification:
+    profiles: [verification]
+    build:
+      context: .
+      dockerfile: verification/Dockerfile
+      additional_contexts:
+        provider-image: service:provider
+    command: python -m verification.verify
+    volumes:
+      - ./verification:/app/verification:ro
+    environment:
+      <<: *provider-environment
+      DJANGO_SETTINGS_MODULE: config.settings
+      BROKER_URL: http://broker:9292
+      PROVIDER_URL: http://provider:8000
+      CONSUMER_VERSION: "${CONSUMER_VERSION:-}"
+      PROVIDER_VERSION: "${PROVIDER_VERSION:-}"
+      PACT_DO_NOT_TRACK: "true"
+    depends_on:
+      broker:
+        condition: service_healthy
+      provider:
+        condition: service_healthy

@@ -1,0 +1,44 @@
+# automation-contract-pact
+
+Contract tests between two real applications, built with [Pact](https://pact.io). They check whether the RealWorld React frontend (the Consumer) and the RealWorld Django API (the Provider) can work together, without running them together.
+
+1. The Consumer's real API code runs against a mock Provider. This records the Contract: the requests it sends and the parts of each response it relies on.
+2. The Contract is published to a Pact Broker.
+3. The Contract's requests are sent to the real Provider, its responses are compared with the Contract, and the result is published to the broker.
+
+So far the Contract covers one call, listing the tags.
+
+## Set up
+
+You need Git, Make, Docker with Compose, [Node.js](https://nodejs.org) 24 or later and [uv](https://docs.astral.sh/uv/).
+
+```sh
+make setup
+```
+
+## Run
+
+```sh
+make test
+```
+
+This runs every step. The Contract and its result can then be read in the broker, at <http://localhost:9292>. Set `BROKER_PORT` to use another port.
+
+Each step also has its own command:
+
+| Command         | What it does                                                       |
+| --------------- | ------------------------------------------------------------------ |
+| `make consumer` | Runs the Consumer's tests and records the Contract, without Docker |
+| `make publish`  | Publishes the recorded Contract to the broker                      |
+| `make provider` | Verifies the Provider against the published Contract               |
+| `make lint`     | Checks lint rules, formatting and types                            |
+| `make down`     | Stops everything and deletes the broker's and the Provider's data  |
+
+`make help` lists them all.
+
+## Where things are
+
+- `consumer/` and `provider/` are the two applications, as submodules pinned to a commit. Their code is never changed here.
+- `consumer-tests/` holds the Consumer's tests.
+- `verification/` verifies the Provider and sets up its data.
+- `GLOSSARY.md` defines the terms used here, and `docs/adr/` records the main decisions.

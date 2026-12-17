@@ -1,0 +1,4 @@
+# Only the verification image is built from the repository's root.
+*
+!pyproject.toml
+!uv.lock
