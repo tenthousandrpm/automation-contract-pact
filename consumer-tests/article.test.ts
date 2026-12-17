@@ -23,6 +23,7 @@ const { boolean, eachLike, number, regex, reify, string } = MatchersV3;
 // The values that the Provider States create.
 const SLUG = "how-to-train-your-dragon";
 const TITLE = "How to train your dragon";
+const DESCRIPTION = "Ever wonder how?";
 const TAG = "dragons";
 
 // What the Consumer's schema accepts as a date and time: in UTC, with any number of decimals.
@@ -42,7 +43,7 @@ function article(
   return {
     slug: string(slug),
     title: string(title),
-    description: string("Ever wonder how?"),
+    description: string(DESCRIPTION),
     tagList,
     createdAt: dateTime,
     updatedAt: dateTime,
@@ -91,6 +92,13 @@ const listRequests: ListRequest[] = [
 
 describe.each(dataStates)("in a $name", ({ given, optional }) => {
   const optionalTags = optional(tags) ?? [];
+  // What the user enters in the Consumer's editor, which has one text field for all the tags.
+  const editorFields = {
+    title: TITLE,
+    description: DESCRIPTION,
+    body: "It takes a Jacobian",
+    tagList: optional(TAG) ?? "",
+  };
 
   it("gets an article without a login", async () => {
     const body = { article: article(profile(USER, false, optional), optionalTags) };
@@ -174,13 +182,7 @@ describe.each(dataStates)("in a $name", ({ given, optional }) => {
   });
 
   it("creates an article", async () => {
-    // The Consumer's editor has one text field for the tags.
-    const newArticle = transformCreateArticleToCreateArticleDto({
-      title: TITLE,
-      description: "Ever wonder how?",
-      body: "It takes a Jacobian",
-      tagList: optional(TAG) ?? "",
-    });
+    const newArticle = transformCreateArticleToCreateArticleDto(editorFields);
     const body = { article: article(profile(USER, false, optional), optionalTags) };
 
     await contract
@@ -207,11 +209,9 @@ describe.each(dataStates)("in a $name", ({ given, optional }) => {
     const title = "How to ride your dragon";
     // The Consumer's editor sends every field, whichever ones the user changed.
     const update = transformUpdateArticleToUpdateArticleDto({
+      ...editorFields,
       slug: SLUG,
       title,
-      description: "Ever wonder how?",
-      body: "It takes a Jacobian",
-      tagList: optional(TAG) ?? "",
     });
     const body = {
       article: article(profile(USER, false, optional), optionalTags, {
