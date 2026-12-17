@@ -44,11 +44,11 @@ A Mismatch is a difference between the Contract and what the Provider does. It i
 1. Report it with the Mismatch issue template.
 2. List its Interactions with that issue in `verification/known_mismatches.py`.
 
-A gate then decides whether `make provider` passes. It accepts the listed failures, and fails on any other Mismatch, on a listed Interaction that passes or isn't in the Contract, and when the Contract couldn't be verified. The broker always receives the true result.
+A gate then decides whether `make provider` passes. It accepts the listed failures, and fails on any other Mismatch, on a listed Interaction that passes or isn't in the Contract, and when the Contract couldn't be verified. The broker receives the true result, whatever the gate decides.
 
 ## Where things are
 
 - `consumer/` and `provider/` are the two applications, as submodules pinned to a commit. Their code is never changed here.
 - `consumer-tests/` holds the Consumer's tests.
-- `verification/` verifies the Provider and sets up its data.
+- `verification/` verifies the Provider, sets up its data, and holds the gate and its list of Known Mismatches.
 - `GLOSSARY.md` defines the terms used here, and `docs/adr/` records the main decisions.

@@ -5,6 +5,7 @@ from typing import Any
 from verification.gate import Interaction, KnownMismatch, judge
 
 STATE = "an article exists"
+LIST_ARTICLES_IS_KNOWN = KnownMismatch(Interaction("list articles", STATE), issue=7)
 
 
 def passing(description: str) -> dict[str, Any]:
@@ -21,7 +22,10 @@ def failing(description: str) -> dict[str, Any]:
 
 def results(*interactions: dict[str, Any]) -> dict[str, Any]:
     errors = [
-        {"interaction": f"Given {STATE} - {i['description']}", "mismatch": i["mismatch"]}
+        {
+            "interaction": f"Given {i['providerStates'][0]} - {i['description']}",
+            "mismatch": i["mismatch"],
+        }
         for i in interactions
         if "mismatch" in i
     ]
@@ -32,9 +36,13 @@ def test_fails_on_a_mismatch_that_is_not_listed() -> None:
     verdict = judge(results(passing("get an article"), failing("list articles")), [])
 
     assert not verdict.passes
-    assert len(verdict.reasons) == 1
-    assert "list articles" in verdict.reasons[0]
-    assert STATE in verdict.reasons[0]
+    assert len(verdict.findings) == 1
+    assert "list articles" in verdict.findings[0]
+    assert STATE in verdict.findings[0]
+
+
+def test_fails_when_only_one_of_two_results_for_the_same_interaction_fails() -> None:
+    assert not judge(results(failing("list articles"), passing("list articles")), []).passes
 
 
 def test_passes_when_every_interaction_passes() -> None:
@@ -44,19 +52,19 @@ def test_passes_when_every_interaction_passes() -> None:
 def test_passes_when_the_only_failures_are_listed() -> None:
     verdict = judge(
         results(passing("get an article"), failing("list articles")),
-        [KnownMismatch(Interaction("list articles", STATE), issue=7)],
+        [LIST_ARTICLES_IS_KNOWN],
     )
 
     assert verdict.passes
-    assert len(verdict.reasons) == 1
-    assert "list articles" in verdict.reasons[0]
-    assert "issues/7" in verdict.reasons[0]
+    assert len(verdict.findings) == 1
+    assert "list articles" in verdict.findings[0]
+    assert "issues/7" in verdict.findings[0]
 
 
 def test_fails_on_an_unlisted_mismatch_next_to_a_listed_one() -> None:
     verdict = judge(
         results(failing("list articles"), failing("get an article")),
-        [KnownMismatch(Interaction("list articles", STATE), issue=7)],
+        [LIST_ARTICLES_IS_KNOWN],
     )
 
     assert not verdict.passes
@@ -76,35 +84,35 @@ def test_accepts_several_interactions_with_the_same_issue() -> None:
         results(failing("get an article"), failing("list articles")),
         [
             KnownMismatch(Interaction("get an article", STATE), issue=7),
-            KnownMismatch(Interaction("list articles", STATE), issue=7),
+            LIST_ARTICLES_IS_KNOWN,
         ],
     )
 
     assert verdict.passes
-    assert len(verdict.reasons) == 2
+    assert len(verdict.findings) == 2
 
 
 def test_fails_when_a_listed_interaction_passes() -> None:
     verdict = judge(
         results(passing("list articles")),
-        [KnownMismatch(Interaction("list articles", STATE), issue=7)],
+        [LIST_ARTICLES_IS_KNOWN],
     )
 
     assert not verdict.passes
-    assert "list articles" in verdict.reasons[0]
-    assert "issues/7" in verdict.reasons[0]
-    assert "Remove" in verdict.reasons[0]
+    assert "list articles" in verdict.findings[0]
+    assert "issues/7" in verdict.findings[0]
+    assert "Remove" in verdict.findings[0]
 
 
 def test_fails_when_a_listed_interaction_is_not_in_the_contract() -> None:
     verdict = judge(
         results(passing("get an article")),
-        [KnownMismatch(Interaction("list articles", STATE), issue=7)],
+        [LIST_ARTICLES_IS_KNOWN],
     )
 
     assert not verdict.passes
-    assert "list articles" in verdict.reasons[0]
-    assert "not in the Contract" in verdict.reasons[0]
+    assert "list articles" in verdict.findings[0]
+    assert "not in the Contract" in verdict.findings[0]
 
 
 def test_never_takes_an_unanswered_request_for_a_known_mismatch() -> None:
@@ -114,14 +122,15 @@ def test_never_takes_an_unanswered_request_for_a_known_mismatch() -> None:
 
     verdict = judge(
         results(no_answer),
-        [KnownMismatch(Interaction("list articles", STATE), issue=7)],
+        [LIST_ARTICLES_IS_KNOWN],
     )
 
     assert not verdict.passes
-    assert len(verdict.reasons) == 1
-    assert "list articles" in verdict.reasons[0]
-    assert "error sending request for url" in verdict.reasons[0]
-    assert "Mismatch" not in verdict.reasons[0]
+    assert len(verdict.findings) == 1
+    assert "list articles" in verdict.findings[0]
+    assert "error sending request for url" in verdict.findings[0]
+    assert "issues/7" in verdict.findings[0]
+    assert "Mismatch" not in verdict.findings[0]
 
 
 def test_fails_when_the_contract_could_not_be_loaded() -> None:
@@ -132,11 +141,11 @@ def test_fails_when_the_contract_could_not_be_loaded() -> None:
         "interactionResults": [],
     }
 
-    verdict = judge(not_loaded, [KnownMismatch(Interaction("list articles", STATE), issue=7)])
+    verdict = judge(not_loaded, [LIST_ARTICLES_IS_KNOWN])
 
     assert not verdict.passes
-    assert len(verdict.reasons) == 1
-    assert "404 Not Found" in verdict.reasons[0]
+    assert len(verdict.findings) == 1
+    assert "404 Not Found" in verdict.findings[0]
 
 
 # Pact calls this a success.

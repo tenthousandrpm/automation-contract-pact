@@ -39,7 +39,7 @@ consumer: ## Run the Consumer's API code against a mock Provider, and record the
 publish: versions up ## Publish the recorded Contract to the Pact Broker
 	npx pact broker publish pacts --consumer-app-version $(CONSUMER_VERSION) --broker-base-url $(BROKER_URL)
 
-provider: versions up ## Verify the Provider, publish the result, and fail unless every Mismatch is known
+provider: versions up ## Verify the Provider, publish the result, and let the Known Mismatch gate decide
 	docker compose build --quiet verification
 	docker compose run --rm verification
 

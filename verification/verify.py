@@ -4,10 +4,14 @@ The broker receives the true result. The gate then decides whether this step pas
 """
 
 import contextlib
+import json
 import os
 import sys
 import traceback
+from typing import Any
+from urllib.error import HTTPError
 from urllib.parse import urlsplit
+from urllib.request import Request, urlopen
 
 import django
 from pact import Verifier
@@ -37,28 +41,52 @@ def main() -> None:
 
     broker_url = os.environ["BROKER_URL"]
     provider_url = os.environ["PROVIDER_URL"]
-    consumer_version = os.environ["CONSUMER_VERSION"]
+    # The Contract of exactly this Consumer version. The broker's "latest" is the version it saw
+    # last, which is another one after going back to an older commit.
+    contract_url = (
+        f"{broker_url}/pacts/provider/{PROVIDER}/consumer/{CONSUMER}"
+        f"/version/{os.environ['CONSUMER_VERSION']}"
+    )
 
     verifier = (
         Verifier(PROVIDER, host=urlsplit(provider_url).hostname)
         .add_transport(url=provider_url)
         .state_handler(set_up_or_abort)
-        # The Contract of exactly this Consumer version. The broker's "latest" is the version it
-        # saw last, which is another one after going back to an older commit.
-        .add_source(
-            f"{broker_url}/pacts/provider/{PROVIDER}/consumer/{CONSUMER}/version/{consumer_version}"
-        )
+        .add_source(contract_url)
         .set_publish_options(os.environ["PROVIDER_VERSION"])
     )
+    previous_result = latest_result(contract_url)
     # It raises the same error for every kind of failure. The results tell them apart.
     with contextlib.suppress(RuntimeError):
         verifier.verify()
 
     verdict = judge(verifier.results, KNOWN_MISMATCHES)
     print(f"Gate: {'passed' if verdict.passes else 'failed'}")
-    for reason in verdict.reasons:
-        print(f"- {reason}")
-    sys.exit(0 if verdict.passes else 1)
+    for finding in verdict.findings:
+        print(f"- {finding}")
+    if not verdict.passes:
+        sys.exit(1)
+    # Pact prints a refused result, but doesn't report it as a failure.
+    if latest_result(contract_url) == previous_result:
+        sys.exit("The verification result did not reach the broker.")
+
+
+def latest_result(contract_url: str) -> str | None:
+    """Return the address of the Contract's latest result in the broker, if there is one."""
+    try:
+        contract = get_json(contract_url)
+        result = get_json(contract["_links"]["pb:latest-verification-results"]["href"])
+    except HTTPError as error:
+        if error.code == 404:
+            return None
+        raise
+    address: str = result["_links"]["self"]["href"]
+    return address
+
+
+def get_json(url: str) -> Any:
+    with urlopen(Request(url, headers={"Accept": "application/hal+json"})) as response:
+        return json.load(response)
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
 name: Mismatch
-description: The Provider doesn't do what the Contract says. It is reported here, not fixed.
+description: The Contract and the Provider differ. Either side can be at fault, and neither is fixed here.
 labels: [mismatch]
 body:
   - type: textarea
