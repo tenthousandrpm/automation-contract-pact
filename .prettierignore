@@ -3,3 +3,4 @@ provider/
 pacts/
 .claude/
 .venv/
+.pytest_cache/

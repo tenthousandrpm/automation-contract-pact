@@ -12,7 +12,7 @@ export BROKER_PORT CONSUMER_VERSION PROVIDER_VERSION
 # Pact reports anonymous usage data unless told not to.
 export PACT_DO_NOT_TRACK := true
 
-.PHONY: help setup up down consumer publish provider test lint format versions
+.PHONY: help setup up down consumer publish provider test unit lint format versions
 
 help: ## Show the available commands
 	@grep -E '^[a-z]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-9s %s\n", $$1, $$2}'
@@ -39,11 +39,14 @@ consumer: ## Run the Consumer's API code against a mock Provider, and record the
 publish: versions up ## Publish the recorded Contract to the Pact Broker
 	npx pact broker publish pacts --consumer-app-version $(CONSUMER_VERSION) --broker-base-url $(BROKER_URL)
 
-provider: versions up ## Verify the Provider against the published Contract, and publish the result
+provider: versions up ## Verify the Provider, publish the result, and fail unless every Mismatch is known
 	docker compose build --quiet verification
 	docker compose run --rm verification
 
 test: consumer publish provider ## Run the full pipeline: consumer, publish and provider
+
+unit: ## Test the Known Mismatch gate on made-up results, without Docker
+	uv run pytest
 
 lint: ## Check lint rules, formatting and types
 	npx eslint .

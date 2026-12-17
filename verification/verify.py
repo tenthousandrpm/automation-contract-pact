@@ -1,5 +1,9 @@
-"""Replays the published Contract against the running Provider, and publishes the result."""
+"""Replays the published Contract against the running Provider, and publishes the result.
 
+The broker receives the true result. The gate then decides whether this step passes.
+"""
+
+import contextlib
 import os
 import sys
 import traceback
@@ -7,6 +11,9 @@ from urllib.parse import urlsplit
 
 import django
 from pact import Verifier
+
+from verification.gate import judge
+from verification.known_mismatches import KNOWN_MISMATCHES
 
 # The names that consumer-tests/contract.ts records in the Contract.
 CONSUMER = "realworld-react-fsd"
@@ -43,11 +50,15 @@ def main() -> None:
         )
         .set_publish_options(os.environ["PROVIDER_VERSION"])
     )
-    try:
+    # It raises the same error for every kind of failure. The results tell them apart.
+    with contextlib.suppress(RuntimeError):
         verifier.verify()
-    except RuntimeError:
-        # The error only says that something failed. Pact has already printed what.
-        sys.exit("Verification failed, see the failures above.")
+
+    verdict = judge(verifier.results, KNOWN_MISMATCHES)
+    print(f"Gate: {'passed' if verdict.passes else 'failed'}")
+    for reason in verdict.reasons:
+        print(f"- {reason}")
+    sys.exit(0 if verdict.passes else 1)
 
 
 if __name__ == "__main__":
