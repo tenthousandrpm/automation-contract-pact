@@ -1,0 +1,6 @@
+[submodule "consumer"]
+	path = consumer
+	url = https://github.com/tenthousandrpm/realworld-react-fsd.git
+[submodule "provider"]
+	path = provider
+	url = https://github.com/tenthousandrpm/realworld-django-ninja.git

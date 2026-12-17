@@ -1,0 +1,7 @@
+.env
+node_modules/
+pacts/
+.venv/
+__pycache__/
+.mypy_cache/
+.ruff_cache/
