@@ -34,10 +34,19 @@ def a_logged_in_user(*, complete: bool) -> RequestValues:
     return log_in(create_user(complete=complete))
 
 
+def a_logged_in_user_and_another(*, following: bool, complete: bool) -> RequestValues:
+    """Create two users. `complete` is about the other one, whose profile is requested."""
+    user = create_user(complete=False)
+    other = create_user("celeste", complete=complete)
+    if following:
+        other.followers.add(user)
+    return log_in(user)
+
+
 def create_user(username: str = "jacob", *, complete: bool) -> User:
     """Create a user. The default one has the email and password that the Consumer logs in with."""
     optional = (
-        {"bio": "I work at a state farm", "image": "https://example.com/jacob.png"}
+        {"bio": "I work at a state farm", "image": f"https://example.com/{username}.png"}
         if complete
         else {}
     )
@@ -58,4 +67,16 @@ PROVIDER_STATES: dict[str, Callable[[], RequestValues | None]] = {
     "a user with every optional value": partial(a_user, complete=True),
     "a logged-in user with only the required data": partial(a_logged_in_user, complete=False),
     "a logged-in user with every optional value": partial(a_logged_in_user, complete=True),
+    "a logged-in user not following another user with only the required data": partial(
+        a_logged_in_user_and_another, following=False, complete=False
+    ),
+    "a logged-in user not following another user with every optional value": partial(
+        a_logged_in_user_and_another, following=False, complete=True
+    ),
+    "a logged-in user following another user with only the required data": partial(
+        a_logged_in_user_and_another, following=True, complete=False
+    ),
+    "a logged-in user following another user with every optional value": partial(
+        a_logged_in_user_and_another, following=True, complete=True
+    ),
 }
