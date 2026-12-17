@@ -1,7 +1,7 @@
 import { MatchersV3 } from "@pact-foundation/pact";
 import { expect, it } from "vitest";
 import { getAllTags } from "~shared/api/api.service";
-import { contract, useMockProvider } from "./contract";
+import { contract, success, useMockProvider } from "./contract";
 
 const { eachLike } = MatchersV3;
 
@@ -12,7 +12,7 @@ it("lists the tags", async () => {
     .given("a tag exists")
     .uponReceiving("a request to list the tags")
     .withRequest("GET", "/api/tags")
-    .willRespondWith(200, (response) => {
+    .willRespondWith(success, (response) => {
       response.jsonBody({ tags: eachLike("dragons") });
     })
     .executeTest(async (mockProvider) => {
