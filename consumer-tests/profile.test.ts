@@ -7,6 +7,10 @@ import { logIn, loginHeader } from "./login";
 
 const { boolean, reify, string } = MatchersV3;
 
+// The usernames that the Provider States create. The other user is the one to follow or unfollow.
+const USER = "jacob";
+const OTHER_USER = "celeste";
+
 function profileBody(username: string, following: boolean, optional: DataState["optional"]) {
   return {
     profile: {
@@ -20,33 +24,33 @@ function profileBody(username: string, following: boolean, optional: DataState["
 
 describe.each(dataStates)("in a $name", ({ given, optional }) => {
   it("gets a profile without a login", async () => {
-    const body = profileBody("jacob", false, optional);
+    const body = profileBody(USER, false, optional);
 
     await contract
       .addInteraction()
       .given(`a user ${given}`)
       .uponReceiving("a request to get a profile")
-      .withRequest("GET", "/api/profiles/jacob")
+      .withRequest("GET", `/api/profiles/${USER}`)
       .willRespondWith(success, (response) => {
         response.jsonBody(body);
       })
       .executeTest(async (mockProvider) => {
         useMockProvider(mockProvider);
 
-        const response = await getProfileByUsername("jacob");
+        const response = await getProfileByUsername(USER);
 
         expect(response.data).toEqual(reify(body));
       });
   });
 
   it("follows a profile", async () => {
-    const body = profileBody("celeste", true, optional);
+    const body = profileBody(OTHER_USER, true, optional);
 
     await contract
       .addInteraction()
       .given(`a logged-in user not following another user ${given}`)
       .uponReceiving("a request to follow a profile")
-      .withRequest("POST", "/api/profiles/celeste/follow", (request) => {
+      .withRequest("POST", `/api/profiles/${OTHER_USER}/follow`, (request) => {
         request.headers(loginHeader).jsonBody({});
       })
       .willRespondWith(success, (response) => {
@@ -56,20 +60,20 @@ describe.each(dataStates)("in a $name", ({ given, optional }) => {
         useMockProvider(mockProvider);
         logIn();
 
-        const response = await followProfile("celeste");
+        const response = await followProfile(OTHER_USER);
 
         expect(response.data).toEqual(reify(body));
       });
   });
 
   it("unfollows a profile", async () => {
-    const body = profileBody("celeste", false, optional);
+    const body = profileBody(OTHER_USER, false, optional);
 
     await contract
       .addInteraction()
       .given(`a logged-in user following another user ${given}`)
       .uponReceiving("a request to unfollow a profile")
-      .withRequest("DELETE", "/api/profiles/celeste/follow", (request) => {
+      .withRequest("DELETE", `/api/profiles/${OTHER_USER}/follow`, (request) => {
         request.headers(loginHeader);
       })
       .willRespondWith(success, (response) => {
@@ -79,7 +83,7 @@ describe.each(dataStates)("in a $name", ({ given, optional }) => {
         useMockProvider(mockProvider);
         logIn();
 
-        const response = await unfollowProfile("celeste");
+        const response = await unfollowProfile(OTHER_USER);
 
         expect(response.data).toEqual(reify(body));
       });
