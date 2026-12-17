@@ -6,7 +6,7 @@ Contract tests between two real applications, built with [Pact](https://pact.io)
 2. The Contract is published to a Pact Broker.
 3. The Contract's requests are sent to the real Provider, its responses are compared with the Contract, and the result is published to the broker.
 
-So far the Contract covers listing the tags, registering, logging in, getting and updating the current user, getting, following and unfollowing a profile, and reading articles: getting one, listing them and getting the feed.
+So far the Contract covers listing the tags, registering, logging in, getting and updating the current user, getting, following and unfollowing a profile, reading articles (getting one, listing them and getting the feed), and creating, updating, deleting, favoriting and unfavoriting an article.
 
 ## Set up
 

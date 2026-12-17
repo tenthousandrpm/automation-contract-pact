@@ -1,7 +1,18 @@
 import { MatchersV3 } from "@pact-foundation/pact";
 import { describe, expect, it } from "vitest";
 import { transformFilterQueryToFilterQueryDto } from "~entities/article/article.lib";
-import { getAllArticles, getArticleBySlug, getFeedArticles } from "~shared/api/api.service";
+import { transformCreateArticleToCreateArticleDto } from "~features/article/create-article/create-article.lib";
+import { transformUpdateArticleToUpdateArticleDto } from "~features/article/update-article/update-article.lib";
+import {
+  createArticle,
+  deleteArticle,
+  favoriteArticle,
+  getAllArticles,
+  getArticleBySlug,
+  getFeedArticles,
+  unfavoriteArticle,
+  updateArticle,
+} from "~shared/api/api.service";
 import { contract, success, useMockProvider } from "./contract";
 import { dataStates } from "./data-states";
 import { logIn, loginHeader } from "./login";
@@ -11,6 +22,8 @@ const { boolean, eachLike, number, regex, reify, string } = MatchersV3;
 
 // The values that the Provider States create.
 const SLUG = "how-to-train-your-dragon";
+const TITLE = "How to train your dragon";
+const DESCRIPTION = "Ever wonder how?";
 const TAG = "dragons";
 
 // What the Consumer's schema accepts as a date and time: in UTC, with any number of decimals.
@@ -25,16 +38,16 @@ const tags = eachLike(TAG);
 function article(
   author: ReturnType<typeof profile>,
   tagList: typeof tags | string[],
-  favoritesCount = 0,
+  { slug = SLUG, title = TITLE, favorited = false, favoritesCount = 0 } = {},
 ) {
   return {
-    slug: string(SLUG),
-    title: string("How to train your dragon"),
-    description: string("Ever wonder how?"),
+    slug: string(slug),
+    title: string(title),
+    description: string(DESCRIPTION),
     tagList,
     createdAt: dateTime,
     updatedAt: dateTime,
-    favorited: boolean(false),
+    favorited: boolean(favorited),
     favoritesCount: number(favoritesCount),
     author,
   };
@@ -79,6 +92,13 @@ const listRequests: ListRequest[] = [
 
 describe.each(dataStates)("in a $name", ({ given, optional }) => {
   const optionalTags = optional(tags) ?? [];
+  // What the user enters in the Consumer's editor, which has one text field for all the tags.
+  const editorFields = {
+    title: TITLE,
+    description: DESCRIPTION,
+    body: "It takes a Jacobian",
+    tagList: optional(TAG) ?? "",
+  };
 
   it("gets an article without a login", async () => {
     const body = { article: article(profile(USER, false, optional), optionalTags) };
@@ -105,7 +125,7 @@ describe.each(dataStates)("in a $name", ({ given, optional }) => {
     const { tagList = optionalTags, favoritesCount, articlesCount = 1 } = listRequest;
     const author = profile(USER, false, optional);
     const body = {
-      articles: eachLike(article(author, tagList, favoritesCount)),
+      articles: eachLike(article(author, tagList, { favoritesCount })),
       articlesCount: number(articlesCount),
     };
 
@@ -160,4 +180,132 @@ describe.each(dataStates)("in a $name", ({ given, optional }) => {
         expect(response.data).toEqual(reify(body));
       });
   });
+
+  it("creates an article", async () => {
+    const newArticle = transformCreateArticleToCreateArticleDto(editorFields);
+    const body = { article: article(profile(USER, false, optional), optionalTags) };
+
+    await contract
+      .addInteraction()
+      .given(`a logged-in user ${given}`)
+      .uponReceiving("a request to create an article")
+      .withRequest("POST", "/api/articles", (request) => {
+        request.headers(loginHeader).jsonBody(newArticle);
+      })
+      .willRespondWith(success, (response) => {
+        response.jsonBody(body);
+      })
+      .executeTest(async (mockProvider) => {
+        useMockProvider(mockProvider);
+        logIn();
+
+        const response = await createArticle(newArticle);
+
+        expect(response.data).toEqual(reify(body));
+      });
+  });
+
+  it("updates an article's title", async () => {
+    const title = "How to ride your dragon";
+    // The Consumer's editor sends every field, whichever ones the user changed.
+    const update = transformUpdateArticleToUpdateArticleDto({
+      ...editorFields,
+      slug: SLUG,
+      title,
+    });
+    const body = {
+      article: article(profile(USER, false, optional), optionalTags, {
+        slug: "how-to-ride-your-dragon",
+        title,
+      }),
+    };
+
+    await contract
+      .addInteraction()
+      .given(`a logged-in author of an article ${given}`)
+      .uponReceiving("a request to update an article")
+      .withRequest("PUT", `/api/articles/${SLUG}`, (request) => {
+        request.headers(loginHeader).jsonBody(update);
+      })
+      .willRespondWith(success, (response) => {
+        response.jsonBody(body);
+      })
+      .executeTest(async (mockProvider) => {
+        useMockProvider(mockProvider);
+        logIn();
+
+        const response = await updateArticle(SLUG, update);
+
+        expect(response.data).toEqual(reify(body));
+      });
+  });
+
+  it("favorites an article", async () => {
+    const body = {
+      article: article(profile(OTHER_USER, false, optional), optionalTags, {
+        favorited: true,
+        favoritesCount: 1,
+      }),
+    };
+
+    await contract
+      .addInteraction()
+      .given(`a logged-in user not favoriting an article ${given}`)
+      .uponReceiving("a request to favorite an article")
+      .withRequest("POST", `/api/articles/${SLUG}/favorite`, (request) => {
+        request.headers(loginHeader).jsonBody({});
+      })
+      .willRespondWith(success, (response) => {
+        response.jsonBody(body);
+      })
+      .executeTest(async (mockProvider) => {
+        useMockProvider(mockProvider);
+        logIn();
+
+        const response = await favoriteArticle(SLUG);
+
+        expect(response.data).toEqual(reify(body));
+      });
+  });
+
+  it("unfavorites an article", async () => {
+    const body = { article: article(profile(OTHER_USER, false, optional), optionalTags) };
+
+    await contract
+      .addInteraction()
+      .given(`a logged-in user favoriting an article ${given}`)
+      .uponReceiving("a request to unfavorite an article")
+      .withRequest("DELETE", `/api/articles/${SLUG}/favorite`, (request) => {
+        request.headers(loginHeader);
+      })
+      .willRespondWith(success, (response) => {
+        response.jsonBody(body);
+      })
+      .executeTest(async (mockProvider) => {
+        useMockProvider(mockProvider);
+        logIn();
+
+        const response = await unfavoriteArticle(SLUG);
+
+        expect(response.data).toEqual(reify(body));
+      });
+  });
+});
+
+// Deleting returns no data, so it isn't checked in both states.
+it("deletes an article", async () => {
+  await contract
+    .addInteraction()
+    .given("a logged-in author of an article with only the required data")
+    .uponReceiving("a request to delete an article")
+    .withRequest("DELETE", `/api/articles/${SLUG}`, (request) => {
+      request.headers(loginHeader);
+    })
+    .willRespondWith(success)
+    .executeTest(async (mockProvider) => {
+      useMockProvider(mockProvider);
+      logIn();
+
+      await expect(deleteArticle(SLUG)).resolves.toBeDefined();
+    });
 });
