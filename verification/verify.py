@@ -29,11 +29,11 @@ def main() -> None:
     # Imports the Provider's models, which only load after Django's setup.
     from verification.provider_states import set_up
 
-    def set_up_or_abort(state: str) -> None:
+    def set_up_or_abort(state: str) -> dict[str, str] | None:
         # Pact would retry a failed setup for two minutes, then publish it as a failure of the
         # Provider. This runs in one of Pact's threads, where only `os._exit` ends the process.
         try:
-            set_up(state)
+            return set_up(state)
         except Exception:
             traceback.print_exc()
             print(f"Could not set up the Provider State {state!r}.", file=sys.stderr, flush=True)
