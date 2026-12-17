@@ -44,7 +44,7 @@ def a_logged_in_user_and_another(*, following: bool, complete: bool) -> RequestV
 
 
 def an_article(*, complete: bool) -> None:
-    create_article(create_user(complete=complete), complete=complete)
+    create_article_by_user(complete=complete)
 
 
 def eleven_articles(*, complete: bool) -> None:
@@ -55,22 +55,25 @@ def eleven_articles(*, complete: bool) -> None:
 
 
 def a_tagged_article(*, complete: bool) -> None:
-    article = create_article(create_user(complete=complete), complete=complete)
-    add_tag(article)
+    add_tag(create_article_by_user(complete=complete))
 
 
 def an_article_favorited_by_another_user(*, complete: bool) -> None:
-    article = create_article(create_user(complete=complete), complete=complete)
+    article = create_article_by_user(complete=complete)
     article.favorites.add(create_user("celeste", complete=False))
 
 
-def a_logged_in_user_following_an_author(*, complete: bool) -> RequestValues:
+def a_logged_in_user_following_the_author_of_an_article(*, complete: bool) -> RequestValues:
     """Create two users. `complete` is about the other one, the author, and the article."""
     user = create_user(complete=False)
     author = create_user("celeste", complete=complete)
     author.followers.add(user)
     create_article(author, complete=complete)
     return log_in(user)
+
+
+def create_article_by_user(*, complete: bool) -> Article:
+    return create_article(create_user(complete=complete), complete=complete)
 
 
 def create_article(
@@ -138,9 +141,9 @@ PROVIDER_STATES: dict[str, Callable[[], RequestValues | None]] = {
         an_article_favorited_by_another_user, complete=True
     ),
     "a logged-in user following the author of an article with only the required data": partial(
-        a_logged_in_user_following_an_author, complete=False
+        a_logged_in_user_following_the_author_of_an_article, complete=False
     ),
     "a logged-in user following the author of an article with every optional value": partial(
-        a_logged_in_user_following_an_author, complete=True
+        a_logged_in_user_following_the_author_of_an_article, complete=True
     ),
 }
