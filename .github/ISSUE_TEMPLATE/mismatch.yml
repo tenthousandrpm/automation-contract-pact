@@ -1,0 +1,47 @@
+name: Mismatch
+description: The Contract and the Provider differ. Either side can be at fault, and neither is fixed here.
+labels: [mismatch]
+body:
+  - type: textarea
+    id: interactions
+    attributes:
+      label: Interactions and their Provider States
+      description: Every Interaction this affects, as named in the Contract, each with its Provider State.
+      placeholder: '"a request to list the tags" given "a tag exists"'
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What the Consumer expects
+      description: Include where its code requires this, such as a response schema.
+    validations:
+      required: true
+  - type: textarea
+    id: returned
+    attributes:
+      label: What the Provider returned
+      description: The status and the part of the response that differs, from the verification output.
+    validations:
+      required: true
+  - type: textarea
+    id: effect
+    attributes:
+      label: Effect on users
+      description: What someone using the Consumer would see.
+    validations:
+      required: true
+  - type: input
+    id: consumer-version
+    attributes:
+      label: Consumer version
+      description: The commit that the consumer submodule is pinned to.
+    validations:
+      required: true
+  - type: input
+    id: provider-version
+    attributes:
+      label: Provider version
+      description: The commit that the provider submodule is pinned to.
+    validations:
+      required: true
