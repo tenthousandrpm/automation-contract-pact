@@ -9,12 +9,12 @@ const EXAMPLE_TOKEN = "example-token";
 attachAuthInterceptor(() => store.getState().session?.token);
 
 // The header of a request that needs a login. Verification replaces the example token with the real
-// one that the Provider State returns. Pact's own `fromProviderState` would accept any text here,
-// so this also checks that the Consumer sends a Bearer token.
+// one that the Provider State returns. Pact's own `fromProviderState` would accept any text here, so
+// this also checks that the Consumer sends its session's token.
 export const loginHeader = {
   Authorization: {
     "pact:matcher:type": "regex",
-    regex: "^Bearer .+$",
+    regex: `^Bearer ${EXAMPLE_TOKEN}$`,
     "pact:generator:type": "ProviderState",
     expression: "Bearer ${token}",
     value: `Bearer ${EXAMPLE_TOKEN}`,

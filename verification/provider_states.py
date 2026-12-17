@@ -34,15 +34,15 @@ def a_logged_in_user(*, complete: bool) -> RequestValues:
     return log_in(create_user(complete=complete))
 
 
-def create_user(*, complete: bool) -> User:
-    """Create a user with the email and password that the Consumer tests log in with."""
+def create_user(username: str = "jacob", *, complete: bool) -> User:
+    """Create a user. The default one has the email and password that the Consumer logs in with."""
     optional = (
         {"bio": "I work at a state farm", "image": "https://example.com/jacob.png"}
         if complete
         else {}
     )
     return User.objects.create_user(
-        "jacob@example.com", "jacob-password", username="jacob", **optional
+        f"{username}@example.com", f"{username}-password", username=username, **optional
     )
 
 

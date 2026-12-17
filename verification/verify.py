@@ -8,7 +8,7 @@ import json
 import os
 import sys
 import traceback
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
@@ -18,6 +18,9 @@ from pact import Verifier
 
 from verification.gate import judge
 from verification.known_mismatches import KNOWN_MISMATCHES
+
+if TYPE_CHECKING:
+    from verification.provider_states import RequestValues
 
 # The names that consumer-tests/contract.ts records in the Contract.
 CONSUMER = "realworld-react-fsd"
@@ -29,7 +32,7 @@ def main() -> None:
     # Imports the Provider's models, which only load after Django's setup.
     from verification.provider_states import set_up
 
-    def set_up_or_abort(state: str) -> dict[str, str] | None:
+    def set_up_or_abort(state: str) -> "RequestValues | None":
         # Pact would retry a failed setup for two minutes, then publish it as a failure of the
         # Provider. This runs in one of Pact's threads, where only `os._exit` ends the process.
         try:

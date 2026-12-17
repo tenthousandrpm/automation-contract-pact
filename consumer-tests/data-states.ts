@@ -1,4 +1,4 @@
-interface DataState {
+export interface DataState {
   name: string;
   // Ends the Provider State's name, as in "a user with every optional value".
   given: string;
