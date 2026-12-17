@@ -2,29 +2,15 @@ import { MatchersV3 } from "@pact-foundation/pact";
 import { describe, expect, it } from "vitest";
 import { followProfile, getProfileByUsername, unfollowProfile } from "~shared/api/api.service";
 import { contract, success, useMockProvider } from "./contract";
-import { dataStates, type DataState } from "./data-states";
+import { dataStates } from "./data-states";
 import { logIn, loginHeader } from "./login";
+import { OTHER_USER, profile, USER } from "./profile";
 
-const { boolean, reify, string } = MatchersV3;
-
-// The usernames that the Provider States create. The other user is the one to follow or unfollow.
-const USER = "jacob";
-const OTHER_USER = "celeste";
-
-function profileBody(username: string, following: boolean, optional: DataState["optional"]) {
-  return {
-    profile: {
-      username: string(username),
-      bio: optional(string("I work at a state farm")),
-      image: optional(string(`https://example.com/${username}.png`)),
-      following: boolean(following),
-    },
-  };
-}
+const { reify } = MatchersV3;
 
 describe.each(dataStates)("in a $name", ({ given, optional }) => {
   it("gets a profile without a login", async () => {
-    const body = profileBody(USER, false, optional);
+    const body = { profile: profile(USER, false, optional) };
 
     await contract
       .addInteraction()
@@ -44,7 +30,7 @@ describe.each(dataStates)("in a $name", ({ given, optional }) => {
   });
 
   it("follows a profile", async () => {
-    const body = profileBody(OTHER_USER, true, optional);
+    const body = { profile: profile(OTHER_USER, true, optional) };
 
     await contract
       .addInteraction()
@@ -67,7 +53,7 @@ describe.each(dataStates)("in a $name", ({ given, optional }) => {
   });
 
   it("unfollows a profile", async () => {
-    const body = profileBody(OTHER_USER, false, optional);
+    const body = { profile: profile(OTHER_USER, false, optional) };
 
     await contract
       .addInteraction()

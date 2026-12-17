@@ -4,7 +4,7 @@ from collections.abc import Callable
 from functools import partial
 
 from accounts.models import User
-from articles.models import Tag
+from articles.models import Article, Tag
 from django.core.management import call_command
 from helpers.jwt_utils import create_jwt_token
 
@@ -43,6 +43,55 @@ def a_logged_in_user_and_another(*, following: bool, complete: bool) -> RequestV
     return log_in(user)
 
 
+def an_article(*, complete: bool) -> None:
+    create_article_by_user(complete=complete)
+
+
+def eleven_articles(*, complete: bool) -> None:
+    """Create one article more than fits on the Consumer's first page."""
+    author = create_user(complete=complete)
+    for number in range(1, 12):
+        create_article(author, f"How to train your dragon {number}", complete=complete)
+
+
+def a_tagged_article(*, complete: bool) -> None:
+    add_tag(create_article_by_user(complete=complete))
+
+
+def an_article_favorited_by_another_user(*, complete: bool) -> None:
+    article = create_article_by_user(complete=complete)
+    article.favorites.add(create_user("celeste", complete=False))
+
+
+def a_logged_in_user_following_the_author_of_an_article(*, complete: bool) -> RequestValues:
+    """Create two users. `complete` is about the other one, the author, and the article."""
+    user = create_user(complete=False)
+    author = create_user("celeste", complete=complete)
+    author.followers.add(user)
+    create_article(author, complete=complete)
+    return log_in(user)
+
+
+def create_article_by_user(*, complete: bool) -> Article:
+    return create_article(create_user(complete=complete), complete=complete)
+
+
+def create_article(
+    author: User, title: str = "How to train your dragon", *, complete: bool
+) -> Article:
+    """Create an article. The Provider's API requires everything except the tags."""
+    article = Article.objects.create(
+        author=author, title=title, summary="Ever wonder how?", content="It takes a Jacobian"
+    )
+    if complete:
+        add_tag(article)
+    return article
+
+
+def add_tag(article: Article) -> None:
+    article.tags.add(Tag.objects.get_or_create(name="dragons")[0])
+
+
 def create_user(username: str = "jacob", *, complete: bool) -> User:
     """Create a user. The default one has the email and password that the Consumer logs in with."""
     optional = (
@@ -78,5 +127,23 @@ PROVIDER_STATES: dict[str, Callable[[], RequestValues | None]] = {
     ),
     "a logged-in user following another user with every optional value": partial(
         a_logged_in_user_and_another, following=True, complete=True
+    ),
+    "an article with only the required data": partial(an_article, complete=False),
+    "an article with every optional value": partial(an_article, complete=True),
+    "eleven articles with only the required data": partial(eleven_articles, complete=False),
+    "eleven articles with every optional value": partial(eleven_articles, complete=True),
+    "a tagged article with only the required data": partial(a_tagged_article, complete=False),
+    "a tagged article with every optional value": partial(a_tagged_article, complete=True),
+    "an article favorited by another user with only the required data": partial(
+        an_article_favorited_by_another_user, complete=False
+    ),
+    "an article favorited by another user with every optional value": partial(
+        an_article_favorited_by_another_user, complete=True
+    ),
+    "a logged-in user following the author of an article with only the required data": partial(
+        a_logged_in_user_following_the_author_of_an_article, complete=False
+    ),
+    "a logged-in user following the author of an article with every optional value": partial(
+        a_logged_in_user_following_the_author_of_an_article, complete=True
     ),
 }
