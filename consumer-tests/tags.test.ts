@@ -5,7 +5,7 @@ import { contract, useMockProvider } from "./contract";
 
 const { eachLike } = MatchersV3;
 
-// The response has no optional values, so its Minimal State and Complete State are the same.
+// Tags have no optional values, so the Minimal State and the Complete State are the same.
 it("lists the tags", async () => {
   await contract
     .addInteraction()

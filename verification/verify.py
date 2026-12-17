@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 import django
 from pact import Verifier
 
+# The names that consumer-tests/contract.ts records in the Contract.
 CONSUMER = "realworld-react-fsd"
 PROVIDER = "realworld-django-ninja"
 

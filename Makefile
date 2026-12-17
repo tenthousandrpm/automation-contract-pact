@@ -4,8 +4,8 @@
 
 BROKER_PORT ?= 9292
 BROKER_URL := http://localhost:$(BROKER_PORT)
-# The commit checked out in each submodule. It stays empty, and the steps refuse to run, until
-# `make setup` has fetched them.
+# The commit checked out in each submodule. It stays empty, and `publish` and `provider` refuse to
+# run, until `make setup` has fetched them.
 CONSUMER_VERSION = $(shell git --git-dir=consumer/.git rev-parse HEAD 2>/dev/null)
 PROVIDER_VERSION = $(shell git --git-dir=provider/.git rev-parse HEAD 2>/dev/null)
 export BROKER_PORT CONSUMER_VERSION PROVIDER_VERSION

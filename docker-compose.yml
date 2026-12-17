@@ -6,7 +6,8 @@ services:
     environment:
       # Kept inside the container, so `make down` deletes everything that was published.
       PACT_BROKER_DATABASE_URL: sqlite:////tmp/pact_broker.sqlite3
-      # The address for browsers and the Consumer step, then the one for the verification container.
+      # The addresses on this machine, for browsers and `make publish`, then the one for the
+      # verification container.
       PACT_BROKER_BASE_URL: "http://localhost:${BROKER_PORT:-9292} http://127.0.0.1:${BROKER_PORT:-9292} http://broker:9292"
       # The Consumer tests live here and not in the Consumer's repository, so the Contract can
       # change while the Consumer's version stays the same. The broker refuses that by default.
@@ -47,11 +48,13 @@ services:
       db:
         condition: service_healthy
     healthcheck:
+      # Only the port. If it requested an endpoint, a Mismatch there would look like a Provider that
+      # never started, and would not be reported.
       test:
         - CMD
         - python
         - -c
-        - import urllib.request; urllib.request.urlopen("http://localhost:8000/api/tags")
+        - import socket; socket.create_connection(("127.0.0.1", 8000), timeout=2).close()
       interval: 2s
       timeout: 5s
       retries: 30
