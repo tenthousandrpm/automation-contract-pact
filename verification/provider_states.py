@@ -72,6 +72,19 @@ def a_logged_in_user_following_the_author_of_an_article(*, complete: bool) -> Re
     return log_in(user)
 
 
+def a_logged_in_author_of_an_article(*, complete: bool) -> RequestValues:
+    return log_in(create_article_by_user(complete=complete).author)
+
+
+def a_logged_in_user_and_an_article_by_another(*, favorited: bool, complete: bool) -> RequestValues:
+    """Create two users. `complete` is about the other one, the author, and the article."""
+    user = create_user(complete=False)
+    article = create_article(create_user("celeste", complete=complete), complete=complete)
+    if favorited:
+        article.favorites.add(user)
+    return log_in(user)
+
+
 def create_article_by_user(*, complete: bool) -> Article:
     return create_article(create_user(complete=complete), complete=complete)
 
@@ -145,5 +158,23 @@ PROVIDER_STATES: dict[str, Callable[[], RequestValues | None]] = {
     ),
     "a logged-in user following the author of an article with every optional value": partial(
         a_logged_in_user_following_the_author_of_an_article, complete=True
+    ),
+    "a logged-in author of an article with only the required data": partial(
+        a_logged_in_author_of_an_article, complete=False
+    ),
+    "a logged-in author of an article with every optional value": partial(
+        a_logged_in_author_of_an_article, complete=True
+    ),
+    "a logged-in user not favoriting an article with only the required data": partial(
+        a_logged_in_user_and_an_article_by_another, favorited=False, complete=False
+    ),
+    "a logged-in user not favoriting an article with every optional value": partial(
+        a_logged_in_user_and_an_article_by_another, favorited=False, complete=True
+    ),
+    "a logged-in user favoriting an article with only the required data": partial(
+        a_logged_in_user_and_an_article_by_another, favorited=True, complete=False
+    ),
+    "a logged-in user favoriting an article with every optional value": partial(
+        a_logged_in_user_and_an_article_by_another, favorited=True, complete=True
     ),
 }
