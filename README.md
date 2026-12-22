@@ -26,14 +26,15 @@ This runs every step. The Contract and its result can then be read in the broker
 
 Each step also has its own command:
 
-| Command         | What it does                                                       |
-| --------------- | ------------------------------------------------------------------ |
-| `make consumer` | Runs the Consumer's tests and records the Contract, without Docker |
-| `make publish`  | Publishes the recorded Contract to the broker                      |
-| `make provider` | Verifies the Provider against the published Contract               |
-| `make unit`     | Tests the gate, described below, without Docker                    |
-| `make lint`     | Checks lint rules, formatting and types                            |
-| `make down`     | Stops everything and deletes the broker's and the Provider's data  |
+| Command             | What it does                                                        |
+| ------------------- | ------------------------------------------------------------------- |
+| `make consumer`     | Runs the Consumer's tests and records the Contract, without Docker  |
+| `make publish`      | Publishes the recorded Contract to the broker                       |
+| `make provider`     | Verifies the Provider against the published Contract                |
+| `make can-i-deploy` | Shows whether either application could be released, described below |
+| `make unit`         | Tests the gate, described below, without Docker                     |
+| `make lint`         | Checks lint rules, formatting and types                             |
+| `make down`         | Stops everything and deletes the broker's and the Provider's data   |
 
 `make help` lists them all.
 
@@ -46,9 +47,21 @@ A Mismatch is a difference between the Contract and what the Provider does. It i
 
 A gate then decides whether `make provider` passes. It accepts the listed failures, and fails on any other Mismatch, on a listed Interaction that passes or isn't in the Contract, and when the Contract couldn't be verified. The broker receives the true result, whatever the gate decides.
 
+## Could it be released?
+
+On a pull request, CI also shows whether either application could be released on its own:
+
+- the pull request's Consumer, next to the Provider pinned on `main`
+- the pull request's Provider, next to the Consumer pinned on `main`
+
+It records the versions on `main` as deployed in the broker's `production` environment, then asks Pact's `can-i-deploy`. Both answers are in the summary of the CI run. They never block the pull request, because Known Mismatches count as failures here and are never fixed ([ADR 0003](docs/adr/0003-known-mismatches-gate-ci-not-can-i-deploy.md)).
+
+`make can-i-deploy` does the same locally, against `origin/main`. Set `MAIN` to compare with another commit.
+
 ## Where things are
 
 - `consumer/` and `provider/` are the two applications, as submodules pinned to a commit. Their code is never changed here.
 - `consumer-tests/` holds the Consumer's tests.
 - `verification/` verifies the Provider, sets up its data, and holds the gate and its list of Known Mismatches.
+- `scripts/can-i-deploy.sh` compares the pinned versions with the ones on `main`.
 - `GLOSSARY.md` defines the terms used here, and `docs/adr/` records the main decisions.
