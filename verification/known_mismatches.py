@@ -20,4 +20,18 @@ KNOWN_MISMATCHES = [
         ),
         issue=14,
     ),
+    KnownMismatch(
+        Interaction(
+            "a request to list the comments",
+            "a comment with only the required data",
+        ),
+        issue=22,
+    ),
+    KnownMismatch(
+        Interaction(
+            "a request to create a comment",
+            "a logged-in author of an article with only the required data",
+        ),
+        issue=22,
+    ),
 ]

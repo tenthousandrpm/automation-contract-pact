@@ -5,6 +5,7 @@ from functools import partial
 
 from accounts.models import User
 from articles.models import Article, Tag
+from comments.models import Comment
 from django.core.management import call_command
 from helpers.jwt_utils import create_jwt_token
 
@@ -83,6 +84,23 @@ def a_logged_in_user_and_an_article_by_another(*, favorited: bool, complete: boo
     if favorited:
         article.favorites.add(user)
     return log_in(user)
+
+
+def a_comment(*, complete: bool) -> None:
+    create_comment_by_user(complete=complete)
+
+
+def a_logged_in_author_of_a_comment(*, complete: bool) -> RequestValues:
+    return log_in(create_comment_by_user(complete=complete).author)
+
+
+def create_comment_by_user(*, complete: bool) -> Comment:
+    """Create a comment on another user's article. `complete` is about the comment's author."""
+    article = create_article(create_user("celeste", complete=False), complete=False)
+    # The Contract's request to delete the comment has this ID in its path.
+    return Comment.objects.create(
+        id=1, article=article, author=create_user(complete=complete), content="Thank you so much!"
+    )
 
 
 def create_article_by_user(*, complete: bool) -> Article:
@@ -176,5 +194,10 @@ PROVIDER_STATES: dict[str, Callable[[], RequestValues | None]] = {
     ),
     "a logged-in user favoriting an article with every optional value": partial(
         a_logged_in_user_and_an_article_by_another, favorited=True, complete=True
+    ),
+    "a comment with only the required data": partial(a_comment, complete=False),
+    "a comment with every optional value": partial(a_comment, complete=True),
+    "a logged-in author of a comment with only the required data": partial(
+        a_logged_in_author_of_a_comment, complete=False
     ),
 }
