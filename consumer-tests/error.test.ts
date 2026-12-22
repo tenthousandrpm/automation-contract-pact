@@ -8,7 +8,7 @@ import { logIn, loginHeader } from "./login";
 const { eachLike, eachValueMatches } = MatchersV3;
 
 // The Consumer only relies on the status here, so the Contract leaves out the body.
-it("ends the session when its login is rejected", async () => {
+it("ends the session when its login token is rejected", async () => {
   await contract
     .addInteraction()
     .given("a user whose login has expired")
