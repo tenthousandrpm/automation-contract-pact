@@ -8,6 +8,7 @@ from articles.models import Article, Tag
 from comments.models import Comment
 from django.core.management import call_command
 from helpers.jwt_utils import create_jwt_token
+from jwt_ninja.models import Session
 
 # Values that Pact puts into the request in place of the Contract's example ones.
 type RequestValues = dict[str, str]
@@ -33,6 +34,13 @@ def a_user(*, complete: bool) -> None:
 
 def a_logged_in_user(*, complete: bool) -> RequestValues:
     return log_in(create_user(complete=complete))
+
+
+def a_user_whose_login_has_expired() -> RequestValues:
+    user = create_user(complete=False)
+    request_values = log_in(user)
+    Session.invalidate_all_user_sessions(user)
+    return request_values
 
 
 def a_logged_in_user_and_another(*, following: bool, complete: bool) -> RequestValues:
@@ -147,6 +155,7 @@ PROVIDER_STATES: dict[str, Callable[[], RequestValues | None]] = {
     "a user with every optional value": partial(a_user, complete=True),
     "a logged-in user with only the required data": partial(a_logged_in_user, complete=False),
     "a logged-in user with every optional value": partial(a_logged_in_user, complete=True),
+    "a user whose login has expired": a_user_whose_login_has_expired,
     "a logged-in user not following another user with only the required data": partial(
         a_logged_in_user_and_another, following=False, complete=False
     ),
