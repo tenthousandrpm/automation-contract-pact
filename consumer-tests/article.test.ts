@@ -17,20 +17,14 @@ import { contract, success, useMockProvider } from "./contract";
 import { dataStates } from "./data-states";
 import { logIn, loginHeader } from "./login";
 import { OTHER_USER, profile, USER } from "./profile";
+import { dateTime, SLUG } from "./values";
 
-const { boolean, eachLike, number, regex, reify, string } = MatchersV3;
+const { boolean, eachLike, number, reify, string } = MatchersV3;
 
 // The values that the Provider States create.
-const SLUG = "how-to-train-your-dragon";
 const TITLE = "How to train your dragon";
 const DESCRIPTION = "Ever wonder how?";
 const TAG = "dragons";
-
-// What the Consumer's schema accepts as a date and time: in UTC, with any number of decimals.
-const dateTime = regex(
-  /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d:[0-5]\d(\.\d+)?Z$/,
-  "2026-01-31T09:30:00.123Z",
-);
 
 const tags = eachLike(TAG);
 

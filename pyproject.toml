@@ -28,7 +28,7 @@ files = ["verification"]
 
 # The Provider's code and its libraries are only installed in the Provider's image.
 [[tool.mypy.overrides]]
-module = ["accounts.*", "articles.*", "django.*", "helpers.*"]
+module = ["accounts.*", "articles.*", "comments.*", "django.*", "helpers.*"]
 ignore_missing_imports = true
 
 [dependency-groups]
