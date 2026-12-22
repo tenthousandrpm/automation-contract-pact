@@ -36,6 +36,7 @@ def test_fails_on_a_mismatch_that_is_not_listed() -> None:
     verdict = judge(results(passing("get an article"), failing("list articles")), [])
 
     assert not verdict.passes
+    assert verdict.verified
     assert len(verdict.findings) == 1
     assert "list articles" in verdict.findings[0]
     assert STATE in verdict.findings[0]
@@ -126,6 +127,7 @@ def test_never_takes_an_unanswered_request_for_a_known_mismatch() -> None:
     )
 
     assert not verdict.passes
+    assert not verdict.verified
     assert len(verdict.findings) == 1
     assert "list articles" in verdict.findings[0]
     assert "error sending request for url" in verdict.findings[0]
@@ -144,6 +146,7 @@ def test_fails_when_the_contract_could_not_be_loaded() -> None:
     verdict = judge(not_loaded, [LIST_ARTICLES_IS_KNOWN])
 
     assert not verdict.passes
+    assert not verdict.verified
     assert len(verdict.findings) == 1
     assert "404 Not Found" in verdict.findings[0]
 

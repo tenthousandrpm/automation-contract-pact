@@ -1,6 +1,7 @@
 """Replays the published Contract against the running Provider, and publishes the result.
 
-The broker receives the true result. The gate then decides whether this step passes.
+The broker receives the true result. The gate then decides whether this step passes. With `GATE=off`
+it passes once there is a result, whatever that is: `make can-i-deploy` leaves the answer to Pact.
 """
 
 import contextlib
@@ -64,11 +65,14 @@ def main() -> None:
         verifier.verify()
 
     verdict = judge(verifier.results, KNOWN_MISMATCHES)
-    print(f"Gate: {'passed' if verdict.passes else 'failed'}")
-    for finding in verdict.findings:
-        print(f"- {finding}")
-    if not verdict.passes:
-        sys.exit(1)
+    if os.environ["GATE"] == "off" and verdict.verified:
+        print("Gate: off")
+    else:
+        print(f"Gate: {'passed' if verdict.passes else 'failed'}")
+        for finding in verdict.findings:
+            print(f"- {finding}")
+        if not verdict.passes:
+            sys.exit(1)
     # Pact prints a refused result, but doesn't report it as a failure.
     if latest_result(contract_url) == previous_result:
         sys.exit("The verification result did not reach the broker.")
