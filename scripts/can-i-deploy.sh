@@ -5,6 +5,7 @@
 # A "no" is an answer, so it passes. Only an error fails.
 set -euo pipefail
 
+# The names that consumer-tests/contract.ts records in the Contract.
 CONSUMER=realworld-react-fsd
 PROVIDER=realworld-django-ninja
 
@@ -18,11 +19,12 @@ publish() {
   make publish CONSUMER_VERSION="$1" PACTS="$2" PROVIDER_DIR="$3"
 }
 
-# verify <Consumer version> <Provider version> <Provider directory> <directory of the Provider States>
+# verify <Consumer version> <Provider version> <Provider directory> <Provider States file>
 verify() {
   # Another Provider version may have other migrations, so each one starts with a new database.
   docker compose rm --stop --force --volumes provider db
-  make provider CONSUMER_VERSION="$1" PROVIDER_VERSION="$2" PROVIDER_DIR="$3" STATES_DIR="$4" GATE=off
+  make provider CONSUMER_VERSION="$1" PROVIDER_VERSION="$2" PROVIDER_DIR="$3" \
+    PROVIDER_STATES="$4" GATE=off
 }
 
 # record_deployment <application> <version>
@@ -56,32 +58,34 @@ git worktree add --detach "$main_dir" "$main_commit"
 make -C "$main_dir" setup consumer
 main_consumer=$(git -C "$main_dir/consumer" rev-parse HEAD)
 main_provider=$(git -C "$main_dir/provider" rev-parse HEAD)
+# Main's own pair is verified with main's Provider States, and every other pair with these.
+states=./verification/provider_states.py
 
 make consumer
 
-# Main goes first. If both have the same Consumer version, the broker replaces main's Contract with
-# the checked-out one, which is then the latest description of that version.
+# The question about the Provider is asked before the checked-out Contract is published. If main has
+# the same Consumer version, that Contract replaces main's in the broker.
 publish "$main_consumer" "$main_dir/pacts" "$main_dir/provider"
-verify "$main_consumer" "$main_provider" "$main_dir/provider" "$main_dir"
+verify "$main_consumer" "$main_provider" "$main_dir/provider" \
+  "$main_dir/verification/provider_states.py"
 if [[ $PROVIDER_VERSION != "$main_provider" ]]; then
-  verify "$main_consumer" "$PROVIDER_VERSION" ./provider .
+  verify "$main_consumer" "$PROVIDER_VERSION" ./provider "$states"
 fi
 record_deployment "$CONSUMER" "$main_consumer"
 record_deployment "$PROVIDER" "$main_provider"
+provider_answer=$(can_i_deploy "$PROVIDER" "$PROVIDER_VERSION")
 
 publish "$CONSUMER_VERSION" pacts ./provider
-verify "$CONSUMER_VERSION" "$PROVIDER_VERSION" ./provider .
+verify "$CONSUMER_VERSION" "$PROVIDER_VERSION" ./provider "$states"
 if [[ $PROVIDER_VERSION != "$main_provider" ]]; then
-  verify "$CONSUMER_VERSION" "$main_provider" "$main_dir/provider" .
+  verify "$CONSUMER_VERSION" "$main_provider" "$main_dir/provider" "$states"
 fi
-
 consumer_answer=$(can_i_deploy "$CONSUMER" "$CONSUMER_VERSION")
-provider_answer=$(can_i_deploy "$PROVIDER" "$PROVIDER_VERSION")
 
 report <<EOF
 ## Could either application be released on its own?
 
-This never blocks the pull request. Known Mismatches count as failures here, so the answer stays "no" while there are any.
+This never blocks the pull request. Known Mismatches count as failures here, so the answer stays "no" while there are any. The log of this job names every failing Interaction, and the Contract tests job says which ones are new.
 
 ### This Consumer, with the Provider on \`main\`
 
