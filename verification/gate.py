@@ -29,6 +29,8 @@ class KnownMismatch:
 class Verdict:
     passes: bool
     findings: list[str]
+    # Whether every Interaction was compared with the Provider's response, whatever the outcome.
+    verified: bool = True
 
 
 def judge(results: dict[str, Any], known_mismatches: list[KnownMismatch]) -> Verdict:
@@ -38,7 +40,8 @@ def judge(results: dict[str, Any], known_mismatches: list[KnownMismatch]) -> Ver
         errors = [error["mismatch"]["message"] for error in results["errors"]]
         # Pact calls an empty Contract a success.
         problems = errors or ["the Contract has no Interactions"]
-        return Verdict(passes=False, findings=[f"Could not verify: {p}" for p in problems])
+        findings = [f"Could not verify: {problem}" for problem in problems]
+        return Verdict(passes=False, findings=findings, verified=False)
 
     # Pact also reports a request that got no answer as a failed Interaction. Nothing was compared
     # then, so it says nothing about a Mismatch, and the list can't be judged.
@@ -48,7 +51,7 @@ def judge(results: dict[str, Any], known_mismatches: list[KnownMismatch]) -> Ver
         if result["result"] != "OK" and result["mismatch"]["type"] != "mismatches"
     ]
     if not_verified:
-        return Verdict(passes=False, findings=not_verified)
+        return Verdict(passes=False, findings=not_verified, verified=False)
 
     in_contract = {_interaction(result) for result in interaction_results}
     failed = {_interaction(result) for result in interaction_results if result["result"] != "OK"}

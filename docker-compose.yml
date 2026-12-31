@@ -39,7 +39,8 @@ services:
       retries: 30
 
   provider:
-    build: ./provider
+    # `make can-i-deploy` also runs the Provider that is pinned on main.
+    build: "${PROVIDER_DIR:-./provider}"
     command: sh -c "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
     environment: &provider-environment
       DATABASE_URL: postgresql://postgres:postgres@db:5432/realworld
@@ -71,6 +72,8 @@ services:
     command: python -m verification.verify
     volumes:
       - ./verification:/app/verification:ro
+      # `make can-i-deploy` uses main's own Provider States for main's Contract and Provider.
+      - "${PROVIDER_STATES:-./verification/provider_states.py}:/app/verification/provider_states.py:ro"
     environment:
       <<: *provider-environment
       DJANGO_SETTINGS_MODULE: config.settings
@@ -78,6 +81,7 @@ services:
       PROVIDER_URL: http://provider:8000
       CONSUMER_VERSION: "${CONSUMER_VERSION:-}"
       PROVIDER_VERSION: "${PROVIDER_VERSION:-}"
+      GATE: "${GATE:-on}"
       PACT_DO_NOT_TRACK: "true"
     depends_on:
       broker:

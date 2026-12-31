@@ -8,14 +8,18 @@ BROKER_URL := http://localhost:$(BROKER_PORT)
 # run, until `make setup` has fetched them.
 CONSUMER_VERSION = $(shell git --git-dir=consumer/.git rev-parse HEAD 2>/dev/null)
 PROVIDER_VERSION = $(shell git --git-dir=provider/.git rev-parse HEAD 2>/dev/null)
-export BROKER_PORT CONSUMER_VERSION PROVIDER_VERSION
+# Where `publish` finds the Contract.
+PACTS := pacts
+# The commit that `can-i-deploy` compares with.
+MAIN ?= origin/main
+export BROKER_PORT BROKER_URL CONSUMER_VERSION PROVIDER_VERSION MAIN
 # Pact reports anonymous usage data unless told not to.
 export PACT_DO_NOT_TRACK := true
 
-.PHONY: help setup up down consumer publish provider test unit lint format versions
+.PHONY: help setup up down consumer publish provider test can-i-deploy unit lint format versions
 
 help: ## Show the available commands
-	@grep -E '^[a-z]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-9s %s\n", $$1, $$2}'
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
 
 # The Consumer's own lockfile decides its library versions. Only what its code needs at runtime is
 # installed, and no install scripts run, because one of them changes Git's settings.
@@ -37,13 +41,16 @@ consumer: ## Run the Consumer's API code against a mock Provider, and record the
 	npx vitest run
 
 publish: versions up ## Publish the recorded Contract to the Pact Broker
-	npx pact broker publish pacts --consumer-app-version $(CONSUMER_VERSION) --broker-base-url $(BROKER_URL)
+	npx pact broker publish $(PACTS) --consumer-app-version $(CONSUMER_VERSION) --broker-base-url $(BROKER_URL)
 
 provider: versions up ## Verify the Provider, publish the result, and let the Known Mismatch gate decide
 	docker compose build --quiet verification
 	docker compose run --rm verification
 
 test: consumer publish provider ## Run the full pipeline: consumer, publish and provider
+
+can-i-deploy: versions ## Show whether either application could be released next to main's version of the other
+	scripts/can-i-deploy.sh
 
 unit: ## Test the Known Mismatch gate on made-up results, without Docker
 	uv run pytest

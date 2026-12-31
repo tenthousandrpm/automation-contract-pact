@@ -52,3 +52,25 @@ jobs:
       - name: Show the broker's and the Provider's logs
         if: failure() || cancelled() # a timeout counts as cancelled
         run: docker compose logs --no-color --timestamps
+
+  # Shows an answer and never blocks on it: a "no" passes, and only an error fails (ADR 0003).
+  can-i-deploy:
+    name: Can I deploy
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The merge of the pull request into main, and its parents. The first parent is main.
+          fetch-depth: 2
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: make setup
+      - run: make can-i-deploy MAIN=HEAD^1
+      - name: Show the broker's and the Provider's logs
+        if: failure() || cancelled() # a timeout counts as cancelled
+        run: docker compose logs --no-color --timestamps
