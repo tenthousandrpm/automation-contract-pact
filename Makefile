@@ -42,9 +42,10 @@ down: ## Stop everything, and delete the broker's and the Provider's data
 
 consumer: applications node-image ## Run the Consumer's API code against a mock Provider, and record the Contract
 	rm -rf pacts
-	@# Created here and written to as the current user, or it would belong to root.
+	@# Created here and written to as the current user, or it would belong to root. That user cannot
+	@# write next to the config file, as the default config loader does.
 	mkdir -p $(PACTS)
-	docker compose run --rm --user "$$(id -u):$$(id -g)" node npx vitest run
+	docker compose run --rm --user "$$(id -u):$$(id -g)" node npx vitest run --configLoader runner
 
 publish: up node-image ## Publish the recorded Contract to the Pact Broker
 	docker compose run --rm node npx pact broker publish pacts \
