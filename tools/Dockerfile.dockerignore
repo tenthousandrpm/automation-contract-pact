@@ -1,0 +1,10 @@
+# Used instead of the .dockerignore in the repository's root.
+.env
+**/.git
+.claude
+**/node_modules
+**/.venv
+**/__pycache__
+**/.*_cache
+pacts
+provider

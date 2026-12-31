@@ -29,16 +29,16 @@ verify() {
 
 # record_deployment <application> <version>
 record_deployment() {
-  npx pact broker record-deployment --pacticipant "$1" --version "$2" \
-    --environment production --broker-base-url "$BROKER_URL"
+  docker compose run --rm node npx pact broker record-deployment --pacticipant "$1" --version "$2" \
+    --environment production --broker-base-url http://broker:9292
 }
 
 # can_i_deploy <application> <version>
 can_i_deploy() {
   local answer
   # With --dry-run a "no" exits with 0, and an error still doesn't. Pact prints both to stdout.
-  answer=$(npx pact broker can-i-deploy --pacticipant "$1" --version "$2" \
-    --to-environment production --broker-base-url "$BROKER_URL" --dry-run) || {
+  answer=$(docker compose run --rm -T node npx pact broker can-i-deploy --pacticipant "$1" --version "$2" \
+    --to-environment production --broker-base-url http://broker:9292 --dry-run) || {
     echo "$answer" >&2
     return 1
   }
@@ -55,8 +55,9 @@ fi
 main_dir=$(mktemp -d)
 trap 'git worktree remove --force "$main_dir"' EXIT
 git worktree add --detach "$main_dir" "$main_commit"
-# Main may ask for another Node.js version than this checkout, whose version runs both.
-npm_config_engine_strict=false make -C "$main_dir" setup consumer
+git -C "$main_dir" submodule update --init consumer provider
+# Main's tests and dependencies, but this checkout's Makefile and Dockerfile.
+make consumer CHECKOUT="$main_dir"
 main_consumer=$(git -C "$main_dir/consumer" rev-parse HEAD)
 main_provider=$(git -C "$main_dir/provider" rev-parse HEAD)
 # Main's own pair is verified with main's Provider States, and every other pair with these.
@@ -76,7 +77,7 @@ record_deployment "$CONSUMER" "$main_consumer"
 record_deployment "$PROVIDER" "$main_provider"
 provider_answer=$(can_i_deploy "$PROVIDER" "$PROVIDER_VERSION")
 
-publish "$CONSUMER_VERSION" pacts ./provider
+publish "$CONSUMER_VERSION" ./pacts ./provider
 verify "$CONSUMER_VERSION" "$PROVIDER_VERSION" ./provider "$states"
 if [[ $PROVIDER_VERSION != "$main_provider" ]]; then
   verify "$CONSUMER_VERSION" "$main_provider" "$main_dir/provider" "$states"
