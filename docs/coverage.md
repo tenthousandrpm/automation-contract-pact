@@ -2,13 +2,13 @@
 
 The Contract has 46 Interactions. They cover all 19 HTTP calls in the Consumer's API code (`consumer/src/shared/api/api.service.ts`), and the two error responses it handles specially.
 
-"Both" means that there is one Interaction in the [Minimal State](../GLOSSARY.md) and one in the Complete State. "One" means that a single Interaction is enough: registering can't set the optional values, the tags have none, and the Consumer doesn't read the response to a deletion. ⚠️ marks a Known Mismatch.
+Each request is checked in one or two Provider States, and each of those is an Interaction. "Both" means the [Minimal State](../GLOSSARY.md) and the Complete State. "One" means that a single Interaction is enough: registering can't set the optional values, the tags have none, and the Consumer doesn't read the response to a deletion. ⚠️ marks a Known Mismatch.
 
 ## Calls
 
 The Consumer's base URL adds `/api` in front of each path.
 
-| Call                                    | Interactions                           | Provider States | Known Mismatch                                                                                |
+| Call                                    | Request                                | Provider States | Known Mismatch                                                                                |
 | --------------------------------------- | -------------------------------------- | --------------- | --------------------------------------------------------------------------------------------- |
 | **Articles**                            |                                        |                 |                                                                                               |
 | `GET /articles/{slug}`                  | Get an article                         | Both            |                                                                                               |

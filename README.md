@@ -23,14 +23,16 @@ Each kind of test answers a different question about the same two applications:
 
 | Tests                                                                                                        | Question                                     | What decides the answer        |
 | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------- | ------------------------------ |
-| [automation-api-pytest](https://github.com/tenthousandrpm/automation-api-pytest)                             | Does the Provider follow the RealWorld API?  | The project's Official Spec    |
+| [automation-api-pytest](https://github.com/tenthousandrpm/automation-api-pytest)                             | Does the Provider follow the RealWorld API?  | RealWorld's Official Spec      |
 | [automation-ui-playwright-typescript](https://github.com/tenthousandrpm/automation-ui-playwright-typescript) | Do the main user journeys work in a browser? | What the screen shows          |
 | This project                                                                                                 | Can this Consumer work with this Provider?   | What the Consumer's code needs |
 
 Neither of the other two suites reports the Mismatches above:
 
-- **The API tests require the responses that the Consumer can't use.** They expect a `422` for an empty password, and `null` for a picture that isn't set. Both are correct by the Official Spec, but the Consumer sends an empty password when it stays the same, and refuses a comment whose author's picture is `null`.
-- **The UI tests happen to avoid both.** Their settings test always enters a password, and their setup gives every user a picture. Contract tests check both cases by rule: where a response has optional values, it is checked with them unset (the Minimal State) and set (the Complete State).
+- **The API tests require the responses that the Consumer can't use.** They expect a `422` for an empty password, and `null` for a picture that isn't set. The Official Spec allows both, but the Consumer sends an empty password when it stays the same, and refuses a comment whose author's picture is `null`.
+- **The UI tests happen to avoid both.** Their settings test always enters a password, and their setup gives both of its users a picture.
+
+The contract tests found #14 because they record the request that the Consumer's settings form really sends. They found #22 by rule: a response with optional values is checked once when the Provider holds only the required data (the [Minimal State](GLOSSARY.md)), and once when every optional value is set (the Complete State).
 
 Contract tests don't replace the others. They compare types and formats, not whether values are right. For example, [article lists ignore the login](https://github.com/tenthousandrpm/automation-contract-pact/issues/17), so they show a user's favorites as not favorited. No Interaction fails because of it, but [the API tests catch it](https://github.com/tenthousandrpm/automation-api-pytest/issues/48).
 
@@ -83,8 +85,8 @@ Each step also has its own command:
 
 A Mismatch is a difference between the Contract and what the Provider does. Either side can be at fault. When one is found:
 
-1. Report it with the [Mismatch issue template](https://github.com/tenthousandrpm/automation-contract-pact/issues/new?template=mismatch.yml).
-2. List its Interactions with that issue in [`verification/known_mismatches.py`](verification/known_mismatches.py). It is now a Known Mismatch.
+1. Report it with the [Mismatch issue template](https://github.com/tenthousandrpm/automation-contract-pact/issues/new?template=mismatch.yml). It is now a Known Mismatch.
+2. List its Interactions with that issue in [`verification/known_mismatches.py`](verification/known_mismatches.py).
 
 The Contract is never loosened to make a Mismatch pass. Instead, the gate decides whether `make provider`, and so CI, passes. It accepts the listed failures, and fails when:
 
@@ -120,7 +122,7 @@ make test
 
 Use `consumer` instead of `provider` for the Consumer. Run `git add` before `make setup`, which checks out the version that Git has staged.
 
-If the gate fails, it names each Interaction that needs [reporting or removing from the list](#known-mismatches). A new Consumer version can also need changes in `consumer-tests/`, and a new Provider version in `verification/provider_states.py`. Then open a pull request: CI runs the same steps, and `can-i-deploy` checks the new version against `main`.
+If the gate fails, it names each Interaction that needs [reporting or removing from the list](#known-mismatches). A new Consumer version can also need changes in `consumer-tests/`, and a new Provider version in `verification/provider_states.py`. Update the [results](#results) and [coverage](docs/coverage.md) if they changed, including the versions. Then open a pull request: CI runs the same steps, and `can-i-deploy` checks the new version against `main`.
 
 For example, [this run](https://github.com/tenthousandrpm/automation-contract-pact/actions/runs/51070751539) pinned an older Provider that answers an expired login with a `500` instead of a `401`. The gate failed on that new Mismatch.
 
