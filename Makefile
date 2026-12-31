@@ -70,11 +70,12 @@ format: ## Fix lint problems and format the code
 	uv run ruff format
 
 # Asks npm, which knows what this project and all of its dependencies support. It installs nothing
-# and doesn't use the network.
+# and doesn't use the network. Only npm's error has "code" in front, not the warning it prints instead
+# when engine-strict is off, as in `make can-i-deploy`.
 node:
 	@command -v npm >/dev/null || \
 		{ echo "Node.js is missing. Run 'nvm install' to get the right version, then try again."; exit 1; }
-	@! npm ci --dry-run --offline 2>&1 | grep -q EBADENGINE || \
+	@! npm ci --dry-run --offline 2>&1 | grep -q 'code EBADENGINE' || \
 		{ echo "Node.js $$(node --version) isn't supported. Run 'nvm install' to get the right version, then try again."; exit 1; }
 
 versions:
