@@ -55,7 +55,8 @@ fi
 main_dir=$(mktemp -d)
 trap 'git worktree remove --force "$main_dir"' EXIT
 git worktree add --detach "$main_dir" "$main_commit"
-make -C "$main_dir" setup consumer
+# Main may ask for another Node.js version than this checkout, whose version runs both.
+npm_config_engine_strict=false make -C "$main_dir" setup consumer
 main_consumer=$(git -C "$main_dir/consumer" rev-parse HEAD)
 main_provider=$(git -C "$main_dir/provider" rev-parse HEAD)
 # Main's own pair is verified with main's Provider States, and every other pair with these.

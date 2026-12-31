@@ -16,14 +16,14 @@ export BROKER_PORT BROKER_URL CONSUMER_VERSION PROVIDER_VERSION MAIN
 # Pact reports anonymous usage data unless told not to.
 export PACT_DO_NOT_TRACK := true
 
-.PHONY: help setup up down consumer publish provider test can-i-deploy unit lint format versions
+.PHONY: help setup up down consumer publish provider test can-i-deploy unit lint format node versions
 
 help: ## Show the available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
 
 # The Consumer's own lockfile decides its library versions. Only what its code needs at runtime is
 # installed, and no install scripts run, because one of them changes Git's settings.
-setup: ## Fetch both applications and install dependencies
+setup: node ## Fetch both applications and install dependencies
 	git submodule update --init consumer provider
 	npm ci
 	npx --yes yarn@1.22.22 --cwd consumer install --frozen-lockfile --production --ignore-scripts
@@ -68,6 +68,15 @@ format: ## Fix lint problems and format the code
 	npx prettier --write .
 	uv run ruff check --fix
 	uv run ruff format
+
+# Asks npm, which knows what this project and all of its dependencies support. It installs nothing
+# and doesn't use the network. Only npm's error has "code" in front, not the warning it prints instead
+# when engine-strict is off, as in `make can-i-deploy`.
+node:
+	@command -v npm >/dev/null || \
+		{ echo "Node.js is missing. Run 'nvm install' to get the right version, then try again."; exit 1; }
+	@! npm ci --dry-run --offline 2>&1 | grep -q 'code EBADENGINE' || \
+		{ echo "Node.js $$(node --version) isn't supported. Run 'nvm install' to get the right version, then try again."; exit 1; }
 
 versions:
 	@test -n "$(CONSUMER_VERSION)" && test -n "$(PROVIDER_VERSION)" || \
