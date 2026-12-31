@@ -47,16 +47,14 @@ The Consumer's needs decide what is correct, not the Official Spec ([ADR 0001](d
 
 ## Set up
 
-You need Git, Make, Docker with Compose, [Node.js](https://nodejs.org) 22.13 or later (but not 23 or 25) and [uv](https://docs.astral.sh/uv/). On Windows, use [WSL](https://learn.microsoft.com/windows/wsl/install) for everything below.
+You need Git, Make and Docker with Compose. On Windows, use [WSL](https://learn.microsoft.com/windows/wsl/install) for everything below.
 
 ```sh
 git clone https://github.com/tenthousandrpm/automation-contract-pact.git
 cd automation-contract-pact
-nvm install
-make setup
 ```
 
-`nvm install` gets the right Node.js version, from `.nvmrc`. It needs [nvm](https://github.com/nvm-sh/nvm). Skip it if you already have a supported version.
+The first command you run fetches both applications.
 
 Don't clone with `--recurse-submodules`: it also downloads the Provider's bundled frontends, which aren't needed.
 
@@ -66,23 +64,35 @@ Don't clone with `--recurse-submodules`: it also downloads the Provider's bundle
 make test
 ```
 
-This runs every step. It passes while the only failures are Known Mismatches, and its last lines name them. The Contract and its result can then be read in the broker, at <http://localhost:9292>. To use another port, set `BROKER_PORT`, as in `make test BROKER_PORT=9393`.
+This runs every step in containers. It passes while the only failures are Known Mismatches, and its last lines name them. The Contract and its result can then be read in the broker, at <http://localhost:9292>. To use another port, set `BROKER_PORT`, as in `make test BROKER_PORT=9393`.
 
 Each step also has its own command:
 
 | Command             | What it does                                                                           |
 | ------------------- | -------------------------------------------------------------------------------------- |
-| `make consumer`     | Runs the Consumer's tests and records the Contract, without Docker                     |
+| `make consumer`     | Runs the Consumer's tests and records the Contract                                     |
 | `make publish`      | Publishes the recorded Contract to the broker                                          |
 | `make provider`     | Verifies the Provider against the published Contract                                   |
 | `make can-i-deploy` | Shows whether either application could be released, [described below](#can-i-deploy)   |
-| `make unit`         | Tests the gate, [described below](#known-mismatches), without Docker                   |
+| `make unit`         | Tests the gate, [described below](#known-mismatches)                                   |
 | `make lint`         | Checks lint rules, formatting and types                                                |
-| `make format`       | Fixes lint problems and formats the code                                               |
 | `make up`           | Starts the broker and the Provider. `make publish` and `make provider` do this already |
 | `make down`         | Stops everything and deletes the broker's and the Provider's data                      |
 
 `make help` lists them all.
+
+## Develop
+
+The commands above need nothing else installed. To run the tools directly, for example in an editor, you also need [Node.js](https://nodejs.org) 22.13 or later (but not 23 or 25) and [uv](https://docs.astral.sh/uv/):
+
+```sh
+nvm install
+make setup
+```
+
+`nvm install` gets the right Node.js version, from `.nvmrc`. It needs [nvm](https://github.com/nvm-sh/nvm). Skip it if you already have a supported version.
+
+Then `npx vitest run` runs the Consumer's tests, `uv run pytest` tests the gate, and `make format` fixes lint problems and formats the code.
 
 ## Known Mismatches
 
@@ -119,11 +129,12 @@ It first records the versions on `main` as deployed in the broker's `production`
 git -C provider fetch
 git -C provider checkout <commit>
 git add provider
-make setup
 make test
 ```
 
-Use `consumer` instead of `provider` for the Consumer. Run `git add` before `make setup`, which checks out the version that Git has staged.
+Use `consumer` instead of `provider` for the Consumer. If you [run the tools directly](#develop), also run `make setup` after `git add`: it installs the Consumer's libraries, and checks out the version that Git has staged.
+
+After pulling a change to a pinned version, run `git submodule update consumer provider` to get it.
 
 If the gate fails, it names each Interaction that needs [reporting or removing from the list](#known-mismatches). A new Consumer version can also need changes in `consumer-tests/`, and a new Provider version in `verification/provider_states.py`. Update the [results](#results) and [coverage](docs/coverage.md) if they changed, including the versions. Then open a pull request: CI runs the same steps, and `can-i-deploy` checks the new version against `main`.
 
@@ -147,5 +158,6 @@ Everything is in one repository here, so that the whole workflow can be read and
 - `consumer/` and `provider/` are the two applications. Their code is never changed here.
 - `consumer-tests/` holds the Consumer's tests.
 - `verification/` verifies the Provider, sets up its data, and holds the gate and its list of Known Mismatches.
+- `tools/` holds the image that the commands run in.
 - `scripts/can-i-deploy.sh` compares the pinned versions with the ones on `main`.
 - [`GLOSSARY.md`](GLOSSARY.md) defines the terms used here, and [`docs/adr/`](docs/adr) records the main decisions.
