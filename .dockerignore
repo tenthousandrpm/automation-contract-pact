@@ -1,4 +1,4 @@
-# Only the verification image is built from the repository's root.
+# For the verification image. tools/Dockerfile has its own list.
 *
 !pyproject.toml
 !uv.lock

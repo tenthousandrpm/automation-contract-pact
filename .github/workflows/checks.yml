@@ -8,10 +8,6 @@ on:
 permissions:
   contents: read
 
-env:
-  # Fail if uv.lock doesn't match pyproject.toml, instead of updating it.
-  UV_LOCKED: "1"
-
 concurrency:
   group: checks-${{ github.ref }}
   # A new push to a pull request replaces its running checks. Every commit on main is checked.
@@ -26,11 +22,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - run: make setup
       - run: make lint
       - run: make unit
 
@@ -43,11 +34,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - run: make setup
       - run: make test
       - name: Show the broker's and the Provider's logs
         if: failure() || cancelled() # a timeout counts as cancelled
@@ -65,11 +51,6 @@ jobs:
           persist-credentials: false
           # The merge of the pull request into main, and its parents. The first parent is main.
           fetch-depth: 2
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - run: make setup
       - run: make can-i-deploy MAIN=HEAD^1
       - name: Show the broker's and the Provider's logs
         if: failure() || cancelled() # a timeout counts as cancelled
