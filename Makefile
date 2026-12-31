@@ -42,14 +42,13 @@ down: ## Stop everything, and delete the broker's and the Provider's data
 
 consumer: applications node-image ## Run the Consumer's API code against a mock Provider, and record the Contract
 	rm -rf pacts
-	@# Created here and written to as the current user, or it would belong to root. That user cannot
-	@# write next to the config file, as the default config loader does.
+	@# Created here and written to as the current user, or it would belong to root.
 	mkdir -p $(PACTS)
-	docker compose run --rm --user "$$(id -u):$$(id -g)" node npx vitest run --configLoader runner
+	docker compose run --rm --user "$$(id -u):$$(id -g)" node npx vitest run
 
 publish: up node-image ## Publish the recorded Contract to the Pact Broker
-	docker compose run --rm node npx pact broker publish pacts \
-		--consumer-app-version $(CONSUMER_VERSION) --broker-base-url http://broker:9292
+	docker compose run --rm pact broker publish pacts \
+		--consumer-app-version $(CONSUMER_VERSION) --broker-base-url $(BROKER_URL)
 
 provider: up ## Verify the Provider, publish the result, and let the Known Mismatch gate decide
 	docker compose build --quiet verification
@@ -90,7 +89,7 @@ applications:
 		echo "These aren't the pinned versions. To get those, run 'git submodule update consumer provider'."
 
 node-image: applications
-	docker compose build node
+	docker compose build node pact
 
 python-image:
 	docker compose build python

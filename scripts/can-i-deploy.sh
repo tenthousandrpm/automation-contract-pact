@@ -29,16 +29,16 @@ verify() {
 
 # record_deployment <application> <version>
 record_deployment() {
-  docker compose run --rm node npx pact broker record-deployment --pacticipant "$1" --version "$2" \
-    --environment production --broker-base-url http://broker:9292
+  docker compose run --rm pact broker record-deployment --pacticipant "$1" --version "$2" \
+    --environment production --broker-base-url "$BROKER_URL"
 }
 
 # can_i_deploy <application> <version>
 can_i_deploy() {
   local answer
   # With --dry-run a "no" exits with 0, and an error still doesn't. Pact prints both to stdout.
-  answer=$(docker compose run --rm -T node npx pact broker can-i-deploy --pacticipant "$1" --version "$2" \
-    --to-environment production --broker-base-url http://broker:9292 --dry-run) || {
+  answer=$(docker compose run --rm -T pact broker can-i-deploy --pacticipant "$1" --version "$2" \
+    --to-environment production --broker-base-url "$BROKER_URL" --dry-run) || {
     echo "$answer" >&2
     return 1
   }

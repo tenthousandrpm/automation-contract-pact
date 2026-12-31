@@ -2,12 +2,15 @@ services:
   broker:
     image: pactfoundation/pact-broker:3.2.0-pactbroker2.124.0
     ports:
-      - "127.0.0.1:${BROKER_PORT:-9292}:9292"
+      - "127.0.0.1:${BROKER_PORT:-9292}:${BROKER_PORT:-9292}"
     environment:
+      # The same port inside, so that the `pact` service below can use the same address as a browser.
+      PACT_BROKER_PORT: "${BROKER_PORT:-9292}"
       # Kept inside the container, so `make down` deletes everything that was published.
       PACT_BROKER_DATABASE_URL: sqlite:////tmp/pact_broker.sqlite3
-      # The addresses on this machine, for browsers, then the one for the other containers.
-      PACT_BROKER_BASE_URL: "http://localhost:${BROKER_PORT:-9292} http://127.0.0.1:${BROKER_PORT:-9292} http://broker:9292"
+      # The addresses on this machine, for browsers and the `pact` service, then the one
+      # for the verification container.
+      PACT_BROKER_BASE_URL: "http://localhost:${BROKER_PORT:-9292} http://127.0.0.1:${BROKER_PORT:-9292} http://broker:${BROKER_PORT:-9292}"
       # The Consumer tests live here and not in the Consumer's repository, so the Contract can
       # change while the Consumer's version stays the same. The broker refuses that by default.
       PACT_BROKER_ALLOW_DANGEROUS_CONTRACT_MODIFICATION: "true"
@@ -19,7 +22,7 @@ services:
           "-q",
           "-O",
           "/dev/null",
-          "http://127.0.0.1:9292/diagnostic/status/heartbeat",
+          "http://127.0.0.1:${BROKER_PORT:-9292}/diagnostic/status/heartbeat",
         ]
       interval: 2s
       timeout: 5s
@@ -76,7 +79,7 @@ services:
     environment:
       <<: *provider-environment
       DJANGO_SETTINGS_MODULE: config.settings
-      BROKER_URL: http://broker:9292
+      BROKER_URL: "http://broker:${BROKER_PORT:-9292}"
       PROVIDER_URL: http://provider:8000
       CONSUMER_VERSION: "${CONSUMER_VERSION:-}"
       PROVIDER_VERSION: "${PROVIDER_VERSION:-}"
@@ -88,16 +91,25 @@ services:
       provider:
         condition: service_healthy
 
-  # Runs the Consumer's tests, the Pact commands and the TypeScript checks.
+  # Runs the Consumer's tests and the TypeScript checks. `make can-i-deploy` also records the Contract
+  # of main's checkout, with this Dockerfile.
   node:
     profiles: [tools]
     build: &tools-build
-      # `make can-i-deploy` also records the Contract of main's checkout, with this Dockerfile.
       context: "${CHECKOUT:-.}"
       dockerfile: "${TOOLS_DOCKERFILE:-tools/Dockerfile}"
       target: node
     volumes:
       - "${PACTS:-./pacts}:/app/pacts"
+
+  # Runs the Pact commands, in the broker's network so that the links they print work in a browser.
+  pact:
+    profiles: [tools]
+    build: *tools-build
+    entrypoint: [npx, pact]
+    network_mode: service:broker
+    volumes:
+      - "${PACTS:-./pacts}:/app/pacts:ro"
 
   # Runs the gate's tests and the Python checks.
   python:
