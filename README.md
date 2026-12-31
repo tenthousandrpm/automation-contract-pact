@@ -47,13 +47,16 @@ The Consumer's needs decide what is correct, not the Official Spec ([ADR 0001](d
 
 ## Set up
 
-You need Git, Make, Docker with Compose, [Node.js](https://nodejs.org) 24 or later and [uv](https://docs.astral.sh/uv/).
+You need Git, Make, Docker with Compose, [Node.js](https://nodejs.org) 22.13 or later (but not 23 or 25) and [uv](https://docs.astral.sh/uv/). On Windows, use [WSL](https://learn.microsoft.com/windows/wsl/install) for everything below.
 
 ```sh
 git clone https://github.com/tenthousandrpm/automation-contract-pact.git
 cd automation-contract-pact
+nvm install
 make setup
 ```
+
+`nvm install` gets the right Node.js version, from `.nvmrc`. It needs [nvm](https://github.com/nvm-sh/nvm). Skip it if you already have a supported version.
 
 Don't clone with `--recurse-submodules`: it also downloads the Provider's bundled frontends, which aren't needed.
 
