@@ -13,8 +13,10 @@ RUN npm ci
 COPY consumer/package.json consumer/yarn.lock consumer/
 RUN npx --yes yarn@1.22.22 --cwd consumer install --frozen-lockfile --production --ignore-scripts
 COPY . .
-# `make consumer` runs as the current user, and Vitest writes temporary files to these.
-RUN chmod a+w . node_modules
+# `make consumer` runs as the current user. Vitest writes temporary files to these two directories, and
+# a clone made with a strict umask has files that only their owner, here root, can read.
+RUN chmod a+w . node_modules \
+    && find . -name node_modules -prune -o ! -perm -a+r -exec chmod a+rX {} +
 
 # The Python version is also in .python-version.
 FROM python:3.12-slim-bookworm AS python

@@ -42,8 +42,8 @@ down: ## Stop everything, and delete the broker's and the Provider's data
 
 consumer: applications node-image ## Run the Consumer's API code against a mock Provider, and record the Contract
 	rm -rf pacts
-	@# Created here and written to as the current user, or it would belong to root.
-	mkdir -p $(PACTS)
+	@# Written to as the current user, or the Contract would belong to root.
+	@mkdir -p $(PACTS)
 	docker compose run --rm --user "$$(id -u):$$(id -g)" node npx vitest run
 
 publish: up node-image ## Publish the recorded Contract to the Pact Broker
@@ -74,7 +74,7 @@ format: ## Fix lint problems and format the code. Needs `make setup`
 
 # Asks npm, which knows what this project and all of its dependencies support. It installs nothing
 # and doesn't use the network. Only npm's error has "code" in front, not the warning it prints instead
-# when engine-strict is off, as in `make can-i-deploy`.
+# when engine-strict is off.
 node:
 	@command -v npm >/dev/null || \
 		{ echo "Node.js is missing. Run 'nvm install' to get the right version, then try again."; exit 1; }
@@ -88,7 +88,9 @@ applications:
 	@! git submodule status consumer provider | grep '^+' || \
 		echo "These aren't the pinned versions. To get those, run 'git submodule update consumer provider'."
 
+# Docker would create the Contract's directory as root when it mounts it, so it is created first.
 node-image: applications
+	@mkdir -p $(PACTS)
 	docker compose build node pact
 
 python-image:

@@ -54,7 +54,7 @@ git clone https://github.com/tenthousandrpm/automation-contract-pact.git
 cd automation-contract-pact
 ```
 
-The first command you run fetches both applications.
+`make test` and the other commands that need the two applications fetch them the first time.
 
 Don't clone with `--recurse-submodules`: it also downloads the Provider's bundled frontends, which aren't needed.
 
@@ -123,7 +123,7 @@ It first records the versions on `main` as deployed in the broker's `production`
 
 ## Update a pinned version
 
-`consumer/` and `provider/` are submodules, each pinned to a commit. To try another version, on a new branch:
+`consumer/` and `provider/` are submodules, each pinned to a commit. To try another version, on a new branch, once a command such as `make test` has fetched them:
 
 ```sh
 git -C provider fetch
@@ -158,6 +158,6 @@ Everything is in one repository here, so that the whole workflow can be read and
 - `consumer/` and `provider/` are the two applications. Their code is never changed here.
 - `consumer-tests/` holds the Consumer's tests.
 - `verification/` verifies the Provider, sets up its data, and holds the gate and its list of Known Mismatches.
-- `tools/` holds the image that the commands run in.
+- `tools/` holds the images for the Consumer's tests, the Pact commands and the checks.
 - `scripts/can-i-deploy.sh` compares the pinned versions with the ones on `main`.
 - [`GLOSSARY.md`](GLOSSARY.md) defines the terms used here, and [`docs/adr/`](docs/adr) records the main decisions.
